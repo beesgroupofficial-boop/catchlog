@@ -124,6 +124,7 @@ tr:last-child td{border-bottom:none;}
 .detail-row{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
 .rank-period-btn{flex:1;padding:10px;font-size:14px;text-align:center;background:none;border:none;border-radius:8px;cursor:pointer;color:var(--text2);font-family:var(--font);transition:all .15s;}
 .rank-period-btn.rp-active{background:var(--surface);color:var(--green);font-weight:700;border:0.5px solid var(--border);}
+.btn-date-edit{flex:1;padding:8px 10px;font-size:12px;color:var(--green-text);background:var(--green-light);border:0.5px solid var(--green);border-radius:var(--r);cursor:pointer;font-family:var(--font);font-weight:500;text-align:center;}
 
 .toast{position:fixed;bottom:calc(70px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#1a1a18;color:white;padding:12px 20px;border-radius:30px;font-size:14px;font-weight:500;z-index:9999;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;max-width:90vw;}
 .toast.show{opacity:1;}
@@ -213,11 +214,30 @@ tr:last-child td{border-bottom:none;}
   </div>
 </div>
 
+<!-- 日付変更モーダル -->
+<div class="modal-bg" id="date-modal-bg">
+  <div class="modal">
+    <h3>日付・時刻を変更</h3>
+    <div style="margin-bottom:10px;">
+      <label class="form-lbl">日付</label>
+      <input type="date" id="edit-date" />
+    </div>
+    <div style="margin-bottom:4px;">
+      <label class="form-lbl">時刻</label>
+      <input type="time" id="edit-time" />
+    </div>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeDateModal()">キャンセル</button>
+      <button class="modal-confirm" style="background:var(--green);" onclick="confirmDateChange()">変更する</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast-el"></div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getDatabase, ref, onValue, set, push, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getDatabase, ref, onValue, set, push, remove, update } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyA0nFCp4AM82yEZcynOKPRMtH4cSoiGeE4",
@@ -659,20 +679,51 @@ function buildDetailList(logs) {
   const sorted=logs.slice().sort((a,b)=>new Date(b.datetime)-new Date(a.datetime));
   if(!sorted.length) return '<div class="empty">データがありません</div>';
   return sorted.map(l=>`
-    <div class="detail-row">
-      <div>
-        <div style="font-size:14px;font-weight:500;">${l.staff} → ${l.store}</div>
-        <div style="font-size:11px;color:var(--text3);margin-top:2px;">${fmtDt(l.datetime)}</div>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;">
+    <div class="detail-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <div style="font-size:14px;font-weight:500;">${l.staff} → ${l.store}</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px;">${fmtDt(l.datetime)}</div>
+        </div>
         <div><span class="log-cnt">${l.count}</span><span class="log-unit">人</span></div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-date-edit" onclick="openDateModal('${l._id}','${l.datetime}')">📅 日付変更</button>
         <button class="btn-del" onclick="delLog('${l._id}')">削除</button>
       </div>
     </div>`).join('');
 }
 window.delLog = id => openModal('この記録を削除しますか？', async()=>{
-  await remove(ref(db,'logs/'+id)); toast('削除しました');
+  await remove(ref(db,'logs/'+id));
+  toast('削除しました');
+  refreshDetail();
 });
+
+let editingLogId = null;
+window.openDateModal = (id, datetime) => {
+  editingLogId = id;
+  const d = new Date(datetime);
+  const dateStr = d.toLocaleDateString('sv-SE'); // YYYY-MM-DD
+  const timeStr = d.toTimeString().slice(0,5);   // HH:MM
+  document.getElementById('edit-date').value = dateStr;
+  document.getElementById('edit-time').value = timeStr;
+  document.getElementById('date-modal-bg').classList.add('open');
+};
+window.closeDateModal = () => {
+  document.getElementById('date-modal-bg').classList.remove('open');
+  editingLogId = null;
+};
+window.confirmDateChange = async () => {
+  if (!editingLogId) return;
+  const dateVal = document.getElementById('edit-date').value;
+  const timeVal = document.getElementById('edit-time').value;
+  if (!dateVal || !timeVal) { toast('日付と時刻を入力してください'); return; }
+  const newDatetime = new Date(dateVal + 'T' + timeVal + ':00').toISOString();
+  await update(ref(db, 'logs/' + editingLogId), { datetime: newDatetime });
+  window.closeDateModal();
+  toast('日付を変更しました');
+  refreshDetail();
+};
 
 // ── ADMIN RANKING ──
 let adminRankPeriod='today';
