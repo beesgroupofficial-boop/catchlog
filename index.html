@@ -73,10 +73,11 @@ button{cursor:pointer;}
 
 /* 今日のカード */
 .today{background:var(--key);color:#fff;border-radius:var(--rl);padding:16px 18px;display:flex;align-items:flex-end;gap:18px;}
-.today .lbl{font-size:14px;opacity:.85;}
+.today .tl{font-size:14px;color:rgba(255,255,255,.85);font-weight:400;margin:0;line-height:1.4;}
 .today .big{font-size:44px;font-weight:700;line-height:1;}
 .today .big small{font-size:18px;margin-left:2px;}
-.today .mid{font-size:22px;font-weight:700;line-height:1.1;}
+.today .mid{font-size:30px;font-weight:700;line-height:1;}
+.today .mid small{font-size:16px;}
 .today .mid small{font-size:15px;margin-left:2px;}
 .today .date{margin-left:auto;font-size:14px;opacity:.85;text-align:right;align-self:flex-start;}
 
@@ -376,8 +377,8 @@ function userRecord() {
   const whoShort = esc(who);
   return `
   <div class="today">
-    <div><div class="lbl">今日の人数</div><div class="big">${sum(today)}<small>人</small></div></div>
-    <div><div class="lbl">組数</div><div class="mid">${today.length}<small>組</small></div></div>
+    <div><div class="tl">今日の人数</div><div class="big">${sum(today)}<small>人</small></div></div>
+    <div><div class="tl">組数</div><div class="mid">${today.length}<small>組</small></div></div>
     <div class="date">${fmtBizLong(t)}<br>の営業</div>
   </div>
 
