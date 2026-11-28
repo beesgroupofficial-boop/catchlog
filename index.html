@@ -97,6 +97,11 @@ button{cursor:pointer;}
 .store-btn .add{display:flex;align-items:center;gap:2px;background:var(--key);color:#fff;border-radius:999px;padding:6px 12px 6px 10px;font-size:16px;font-weight:700;white-space:nowrap;}
 .store-btn .cnt{font-size:14px;color:var(--muted);font-weight:400;display:block;}
 .store-btn:disabled{opacity:.5;}
+.day-pick{display:flex;align-items:center;gap:8px;margin-top:10px;}
+.day-pick .icon-btn{background:var(--surface);color:var(--key);border-color:var(--key);}
+.day-pick .icon-btn:disabled{opacity:.3;}
+.day-box{flex:1;position:relative;height:48px;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r);color:var(--key);font-weight:700;cursor:pointer;}
+.day-box input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;}
 .hint{font-size:14px;color:var(--muted);margin-top:8px;display:flex;gap:6px;align-items:flex-start;}
 
 /* リスト */
@@ -166,8 +171,10 @@ select{background-image:linear-gradient(45deg,transparent 50%,#666 50%),linear-g
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
 <symbol id="i-arrow-back-up" viewBox="0 0 24 24"><path d="M9 14l-4 -4l4 -4" /> <path d="M5 10h11a4 4 0 1 1 0 8h-1" /></symbol>
 <symbol id="i-building-store" viewBox="0 0 24 24"><path d="M3 21l18 0" /><path d="M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4" /><path d="M5 21l0 -10.15" /><path d="M19 21l0 -10.15" /><path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4" /></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12" /> <path d="M16 3v4" /> <path d="M8 3v4" /> <path d="M4 11h16" /> <path d="M11 15h1" /> <path d="M12 15v3" /></symbol>
 <symbol id="i-chart-bar" viewBox="0 0 24 24"><path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6" /> <path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10" /> <path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14" /> <path d="M4 20h14" /></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5l10 -10" /></symbol>
+<symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6" /></symbol>
 <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6" /></symbol>
 <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="M6 15l6 -6l6 6" /></symbol>
 <symbol id="i-circle-check" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /> <path d="M9 12l2 2l4 -4" /></symbol>
@@ -288,7 +295,7 @@ function makeDemoApi() {
 const S = { staff: [], stores: [], logs: {}, adminPass: '' };
 let ready = false, screen = 'user', who = null;
 let uTab = 0, aTab = 0, count = 1, busy = false;
-let uPeriod = 'today';
+let uPeriod = 'today', pastDay = null;
 let aPeriod = 'today', aStore = 'all', aStaff = 'all';
 let pendingRender = false;
 const LS_WHO = 'catchlog.who', SS_ADMIN = 'catchlog.admin';
@@ -309,6 +316,7 @@ function inPeriod(l, p) {
   if (p === 'today') return b === todayBiz();
   if (p === 'week') return b >= weekStartBiz() && b <= todayBiz();
   if (p === 'month') return b.slice(0, 7) === todayBiz().slice(0, 7);
+  if (p.startsWith('d:')) return b === p.slice(2); // 1日（営業日）
   return b.slice(0, 7) === p; // YYYY-MM
 }
 const months = () => [...new Set(Object.values(S.logs).map(l => bizDay(l.datetime).slice(0, 7)))].sort().reverse();
@@ -317,7 +325,8 @@ const WD = ['日','月','火','水','木','金','土'];
 const fmtBizLong = b => { const [y, m, d] = b.split('-').map(Number); return `${m}月${d}日（${WD[new Date(y, m - 1, d).getDay()]}）`; };
 const fmtTime = dt => { const d = new Date(dt); return `${d.getHours()}:${pad(d.getMinutes())}`; };
 const fmtMonth = p => { const [y, m] = p.split('-'); return `${y}年${+m}月`; };
-const periodName = p => ({ today: '今日', week: '今週', month: '今月', all: 'ぜんぶ' }[p] || fmtMonth(p));
+const periodName = p => ({ today: '今日', week: '今週', month: '今月', all: 'ぜんぶ', past: '過去' }[p] || (p.startsWith('d:') ? fmtBizLong(p.slice(2)) : fmtMonth(p)));
+const shiftDay = (b, n) => { const [y, m, d] = b.split('-').map(Number); return ymd(new Date(y, m - 1, d + n)); };
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ic = (n, cls = '') => `<svg class="ic ${cls}"><use href="#i-${n}"/></svg>`;
@@ -412,12 +421,27 @@ function rankingRows(logs) {
   return Object.entries(agg).sort((a, b) => b[1].p - a[1].p || b[1].g - a[1].g);
 }
 function userStats() {
-  const logs = logsArr().filter(l => inPeriod(l, uPeriod));
+  const isPast = uPeriod === 'past';
+  if (!pastDay) pastDay = shiftDay(todayBiz(), -1);
+  const key = isPast ? 'd:' + pastDay : uPeriod;
+  const logs = logsArr().filter(l => inPeriod(l, key));
   const rows = rankingRows(logs);
   const total = sum(logs);
   const per = {}; logs.forEach(l => per[l.store] = (per[l.store] || 0) + (+l.count || 0));
+  const first = logsArr().reduce((m, l) => { const b = bizDay(l.datetime); return !m || b < m ? b : m; }, '') || pastDay;
+  const last = shiftDay(todayBiz(), -1);
   return `
-  <div class="seg">${['today', 'week', 'month'].map(p => `<button class="${uPeriod === p ? 'on' : ''}" onclick="App.setUPeriod('${p}')">${periodName(p)}</button>`).join('')}</div>
+  <div class="seg">${['today', 'week', 'month', 'past'].map(p => `<button class="${uPeriod === p ? 'on' : ''}" onclick="App.setUPeriod('${p}')">${periodName(p)}</button>`).join('')}</div>
+  ${isPast ? `
+  <div class="day-pick">
+    <button class="icon-btn" onclick="App.pastMove(-1)" aria-label="前の日" ${pastDay <= first ? 'disabled' : ''}>${ic('chevron-left')}</button>
+    <label class="day-box">
+      <span class="day-lbl">${fmtBizLong(pastDay)}の営業</span>
+      <input type="date" value="${pastDay}" min="${first}" max="${last}" onchange="App.setPastDay(this.value)" aria-label="日付をえらぶ">
+      ${ic('calendar', 'sm')}
+    </label>
+    <button class="icon-btn" onclick="App.pastMove(1)" aria-label="次の日" ${pastDay >= last ? 'disabled' : ''}>${ic('chevron-right')}</button>
+  </div>` : ''}
 
   <div class="stats" style="margin-top:12px">
     <div class="stat"><div class="l">人数</div><div class="v">${total}<small>人</small></div></div>
@@ -435,7 +459,14 @@ function userStats() {
       <div class="rk ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div>
       <div class="main"><div class="t1">${esc(n)}</div><div class="t2">${a.g}組</div></div>
       <div class="n">${a.p}<small>人</small></div>
-    </div>`).join('') : `<div class="empty">${ic('mood-empty', 'lg')}まだ記録がありません</div>`}</div>`;
+    </div>`).join('') : `<div class="empty">${ic('mood-empty', 'lg')}${isPast ? 'この日の記録はありません' : 'まだ記録がありません'}</div>`}</div>
+  ${isPast && logs.length ? `
+  <div class="h2">${ic('clock')}この日の記録<span class="sub">${logs.length}件</span></div>
+  <div class="card">${logs.slice().sort((a, b) => new Date(a.datetime) - new Date(b.datetime)).map(l => `
+    <div class="row">
+      <div class="main"><div class="t1">${esc(l.staff)}<span class="tag" style="margin-left:8px">${esc(l.store)}</span></div><div class="t2">${fmtTime(l.datetime)}</div></div>
+      <div class="n">${l.count}<small>人</small></div>
+    </div>`).join('')}</div>` : ''}`;
 }
 
 // ───────── 管理画面 ─────────
@@ -590,6 +621,8 @@ const App = {
     });
   },
   setUPeriod(p) { uPeriod = p; renderUser(); },
+  setPastDay(v) { if (!v) return; pastDay = v > shiftDay(todayBiz(), -1) ? shiftDay(todayBiz(), -1) : v; document.activeElement?.blur(); renderUser(); },
+  pastMove(n) { pastDay = shiftDay(pastDay, n); renderUser(); },
 
   openAdminLogin() {
     sheet(`<h3>管理者ログイン</h3><label class="lbl">パスワード</label>
@@ -694,7 +727,7 @@ api.listen(d => {
     if (DEMO) { // 確認用：?demo=1&u=1（成績） / &a=0..2（管理のタブ） / &who=名前
       const q = new URLSearchParams(location.search);
       if (q.has('u')) uTab = +q.get('u'); if (q.has('who')) who = q.get('who');
-      if (q.has('period')) { uPeriod = q.get('period'); aPeriod = q.get('period'); }
+      if (q.has('period')) { uPeriod = q.get('period'); aPeriod = q.get('period'); } if (q.has('day')) pastDay = q.get('day');
       if (q.has('a')) { aTab = +q.get('a'); show('admin'); return; }
     }
     show(sessionStorage.getItem(SS_ADMIN) ? 'admin' : 'user');
