@@ -165,6 +165,24 @@ select{background-image:linear-gradient(45deg,transparent 50%,#666 50%),linear-g
 .sheet .btns{display:flex;gap:8px;margin-top:18px;}
 .sheet .btns .btn{flex:1;}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+/* 日報 */
+.rcard{margin-bottom:10px;padding:12px 14px;}
+.rhead .t1{font-size:16px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rhead .t2{font-size:14px;color:var(--muted)}
+.rbadge{font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
+.rbadge.ok{background:var(--ok-50);color:var(--ok);border-color:var(--ok)}
+.rscroll{overflow-x:auto;margin-top:8px}
+.rt{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed}
+.rt th{font-size:12px;color:var(--muted);font-weight:700}
+.rc{background:var(--surface2);border-radius:6px;padding:5px 3px;text-align:center;vertical-align:top;width:16.6%}
+.rc b{display:block;font-size:11px;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}.rc small{display:block;font-size:11px;color:var(--muted);line-height:1.3;margin-top:2px}
+.rc.lv1{background:#E3E9F1}.rc.lv2{background:#C9D5E5}.rc.lv3{background:#9FB5D1}.rc.lv4{background:#5F7EA6;color:#fff}.rc.lv5{background:var(--key);color:#fff}
+.rc.lv4 small,.rc.lv5 small{color:#E7EDF5}
+.rmeta{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:14px}.rmeta b{font-size:12px;color:var(--muted);margin-right:6px}
+.rnote{margin-top:8px;padding:8px 10px;background:var(--surface2);border-radius:var(--r);font-size:14px;white-space:pre-wrap}
+.rbar{display:grid;grid-template-columns:40px 1fr 76px;align-items:center;gap:8px;margin:5px 0;font-size:14px}
+.rbar div{height:10px;background:#E8E8E8;border-radius:5px;overflow:hidden}.rbar i{display:block;height:100%;background:var(--key)}
+.rbar b{font-size:13px}
 </style>
 </head>
 <body>
@@ -188,6 +206,7 @@ select{background-image:linear-gradient(45deg,transparent 50%,#666 50%),linear-g
 <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12l14 0" /></symbol>
 <symbol id="i-mood-empty" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /> <path d="M9 10l.01 0" /> <path d="M15 10l.01 0" /> <path d="M9 15l6 0" /></symbol>
 <symbol id="i-mood-smile" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /> <path d="M9 10l.01 0" /> <path d="M15 10l.01 0" /> <path d="M9.5 15a3.5 3.5 0 0 0 5 0" /></symbol>
+<symbol id="i-notes" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14" /> <path d="M9 7l6 0" /> <path d="M9 11l6 0" /> <path d="M9 15l4 0" /></symbol>
 <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" /> <path d="M13.5 6.5l4 4" /></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5l0 14" /> <path d="M5 12l14 0" /></symbol>
 <symbol id="i-settings" viewBox="0 0 24 24"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065" /> <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /></symbol>
@@ -221,6 +240,7 @@ select{background-image:linear-gradient(45deg,transparent 50%,#666 50%),linear-g
   <div class="tabs">
     <button id="an-0" onclick="App.adminTab(0)"><svg class="ic sm"><use href="#i-chart-bar"/></svg>集計</button>
     <button id="an-1" onclick="App.adminTab(1)"><svg class="ic sm"><use href="#i-list-details"/></svg>記録</button>
+    <button id="an-3" onclick="App.adminTab(3)"><svg class="ic sm"><use href="#i-notes"/></svg>日報</button>
     <button id="an-2" onclick="App.adminTab(2)"><svg class="ic sm"><use href="#i-settings"/></svg>設定</button>
   </div>
   <div class="body"><div class="wrap" id="a-body"></div></div>
@@ -279,6 +299,14 @@ function makeDemoApi() {
   [['久家', 'Lounge Bee', 2, 95], ['ともひろ', 'BAR MASH', 3, 70], ['久家', 'BERO BERO BAR', 1, 40], ['久家', 'Lounge Bee', 2, 12]].forEach(([s, st, c, m]) => {
     data.logs['t' + (k++)] = { staff: s, store: st, count: c, datetime: new Date(now - m * 6e4).toISOString() };
   });
+  data.reports = {};  // 確認用の日報（架空）
+  const WX = [['晴れ', 10.2, 0], ['くもり', 9.1, 0], ['雨', 8.6, 2.3], ['小雨', 8.1, 0.7], ['くもり', 7.6, 0], ['晴れ', 7.5, 0]];
+  for (let i = 0; i < 8; i++) {
+    const t = new Date(now - (i + 1) * 864e5 - 6 * 36e5), d = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`, sl = {}, wx = {};
+    ['h20', 'h21', 'h22', 'h23', 'h0', 'h1'].forEach((h, j) => { sl[h] = 1 + Math.floor(rnd() * 5); const w = WX[(i + j) % 6]; wx[h] = { w: w[0], t: w[1], rain: w[2] }; });
+    data.reports[d + '_久家'] = { staff: '久家', date: d, slots: sl, weather: wx, event: i === 2 ? 'ハロウィン' : 'なし', eventNote: i === 2 ? '駅前に仮装の人が多い' : '',
+      types: ['会社員・団体', '若い人'].slice(0, 1 + (i % 2)), rivals: 1 + (i % 3), patrol: i === 4, calls: 30 + i * 4, note: i === 0 ? '駅前で工事中' : '', submitted: i !== 5 };
+  }
   let cb = () => {};
   const emit = () => setTimeout(() => cb(JSON.parse(JSON.stringify(data))), 60);
   const at = p => { const parts = p.split('/'); let o = data; for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]] ||= {}; return [o, parts.at(-1)]; };
@@ -293,11 +321,11 @@ function makeDemoApi() {
 }
 
 // ───────── 状態 ─────────
-const S = { staff: [], stores: [], logs: {}, adminPass: '' };
+const S = { staff: [], stores: [], logs: {}, reports: {}, adminPass: '' };
 let ready = false, screen = 'user', who = null;
 let uTab = 0, aTab = 0, count = 1, busy = false;
 let uPeriod = 'today', pastDay = null;
-let aPeriod = 'today', aStore = 'all', aStaff = 'all';
+let aPeriod = 'today', aStore = 'all', aStaff = 'all', rMonth = null;
 let pendingRender = false;
 const LS_WHO = 'catchlog.who', SS_ADMIN = 'catchlog.admin';
 
@@ -472,9 +500,9 @@ function userStats() {
 
 // ───────── 管理画面 ─────────
 function renderAdmin() {
-  [0, 1, 2].forEach(i => document.getElementById('an-' + i).classList.toggle('on', i === aTab));
+  [0, 1, 2, 3].forEach(i => document.getElementById('an-' + i).classList.toggle('on', i === aTab));
   const el = document.getElementById('a-body');
-  el.innerHTML = [adminSummary, adminLogs, adminSettings][aTab]();
+  el.innerHTML = [adminSummary, adminLogs, adminSettings, adminReports][aTab]();
 }
 function periodOptions(cur, withAll) {
   const base = ['today', 'week', 'month'];
@@ -521,6 +549,44 @@ function adminSummary() {
       <div class="n">${a.p}<small>人</small></div>
       ${ic('chevron-right', 'sm')}
     </div>`).join('') : `<div class="empty">${ic('mood-empty', 'lg')}この期間の記録はありません</div>`}</div>`;
+}
+
+// ───────── 日報（キャッチ担当が毎日出す街の様子：20時〜1時半の1時間ごとの人の多さ・天気・イベントなど） ─────────
+// 入力は BAR MASH の社員用アプリの「日報」タブ。Mac が /reports/{営業日}_{名前} に写す（締め切りは次の日の24時）
+const R_SLOTS = [['h20', '20時'], ['h21', '21時'], ['h22', '22時'], ['h23', '23時'], ['h0', '0時'], ['h1', '1時']];
+const R_LV = ['', 'ガラガラ', '少ない', 'ふつう', '多い', 'すごく多い'];
+function adminReports() {
+  const reps = Object.values(S.reports || {}).filter(r => r && r.date).sort((a, b) => b.date.localeCompare(a.date));
+  const ms = [...new Set([todayBiz().slice(0, 7), ...reps.map(r => r.date.slice(0, 7))])].sort().reverse();
+  const m = rMonth && ms.includes(rMonth) ? rMonth : ms[0];
+  const list = reps.filter(r => r.date.slice(0, 7) === m);
+  const sub = list.filter(r => r.submitted);
+  const dayLogs = d => logsArr().filter(l => bizDay(l.datetime) === d);
+  const avg = R_SLOTS.map(([k, l]) => { const v = sub.map(r => +(r.slots || {})[k] || 0).filter(Boolean); return [l, v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0, v.length]; });
+  const cell = (r, k) => { const n = +(r.slots || {})[k] || 0, w = (r.weather || {})[k];
+    return `<td class="rc lv${n}"><b>${n ? R_LV[n].replace('すごく多い', 'すごく<br>多い') : '—'}</b>${w ? `<small>${esc(w.w)}<br>${w.t}℃${w.rain ? ` 雨${w.rain}` : ''}</small>` : ''}</td>`; };
+  const card = r => { const dl = dayLogs(r.date), mine = dl.filter(l => l.staff === r.staff), g = mine.length;
+    const rate = r.calls ? Math.round(g / r.calls * 100) : null;
+    const meta = [r.event ? `<span><b>イベント</b>${esc(r.event)}${r.eventNote ? `（${esc(r.eventNote)}）` : ''}</span>` : '',
+      (r.types || []).length ? `<span><b>多かった人</b>${r.types.map(esc).join('・')}</span>` : '',
+      r.rivals ? `<span><b>まわりのキャッチ</b>${['', '少ない', 'ふつう', '多い'][r.rivals]}</span>` : '',
+      typeof r.patrol === 'boolean' ? `<span><b>見回り</b>${r.patrol ? 'あった' : 'なかった'}</span>` : ''].join('');
+    return `<div class="card rcard"><div class="rhead"><div class="t1">${fmtBizLong(r.date)} <span class="rbadge ${r.submitted ? 'ok' : ''}">${r.submitted ? '提出' : '入力中'}</span></div>
+      <div class="t2">全体 ${sum(dl)}人・${dl.length}組／${esc(r.staff)} ${sum(mine)}人・${g}組${rate != null ? `・声かけ ${r.calls}組 → ${rate}%` : ''}</div></div>
+      <div class="rscroll"><table class="rt"><tr>${R_SLOTS.map(([, l]) => `<th>${l}</th>`).join('')}</tr><tr>${R_SLOTS.map(([k]) => cell(r, k)).join('')}</tr></table></div>
+      ${meta ? `<div class="rmeta">${meta}</div>` : ''}${r.note ? `<div class="rnote">${esc(r.note)}</div>` : ''}</div>`; };
+  const ppl = list.map(r => sum(dayLogs(r.date)));
+  return `
+  <div class="filters"><select onchange="App.setA('rMonth',this.value)">${ms.map(x => `<option value="${x}"${x === m ? ' selected' : ''}>${fmtMonth(x)}</option>`).join('')}</select></div>
+  <div class="stats" style="margin-top:12px">
+    <div class="stat"><div class="l">日報</div><div class="v">${sub.length}<small>日</small></div></div>
+    <div class="stat"><div class="l">その日の人数（平均）</div><div class="v">${ppl.length ? Math.round(ppl.reduce((a, b) => a + b, 0) / ppl.length) : 0}<small>人</small></div></div>
+  </div>
+  <div class="h2">${ic('chart-bar')}時間ごとの人の多さ（${fmtMonth(m)}の平均）</div>
+  <div class="card" style="padding:10px 14px">${avg.some(a => a[2]) ? avg.map(([l, v, n]) => `<div class="rbar"><span>${l}</span><div><i style="width:${v / 5 * 100}%"></i></div><b>${n ? R_LV[Math.round(v)] : '—'}</b></div>`).join('') + '<div class="tag" style="margin-top:6px">出してある日報の平均（ガラガラ〜すごく多い）</div>' : `<div class="empty">${ic('mood-empty', 'lg')}まだ日報がありません</div>`}</div>
+  <div class="h2">${ic('notes')}日ごと</div>
+  ${list.length ? list.map(card).join('') : `<div class="card"><div class="empty">${ic('mood-empty', 'lg')}この月の日報はありません</div></div>`}
+  <div class="tag" style="margin:12px 2px">日報は BAR MASH の社員用アプリの「日報」タブで出します（締め切りは次の日の24時）。天気は気象データから自動で入ります</div>`;
 }
 
 function adminLogs() {
@@ -638,7 +704,7 @@ const App = {
   },
   logout() { sessionStorage.removeItem(SS_ADMIN); show('user'); },
   adminTab(i) { aTab = i; renderAdmin(); document.querySelector('#s-admin .body').scrollTop = 0; },
-  setA(k, v) { if (k === 'aPeriod') aPeriod = v; if (k === 'aStore') aStore = v; if (k === 'aStaff') aStaff = v; renderAdmin(); },
+  setA(k, v) { if (k === 'rMonth') rMonth = v; if (k === 'aPeriod') aPeriod = v; if (k === 'aStore') aStore = v; if (k === 'aStaff') aStaff = v; renderAdmin(); },
   showStaffLogs(i) { aStaff = staffNames()[i] || 'all'; aTab = 1; renderAdmin(); },
 
   editLog(id) {
@@ -719,6 +785,7 @@ api.listen(d => {
   S.staff = Array.isArray(d.staff) ? d.staff.filter(Boolean) : [];
   S.stores = Array.isArray(d.stores) ? d.stores.filter(Boolean) : [];
   S.logs = d.logs || {};
+  S.reports = d.reports || {};  // 日報（BAR MASH の社員用アプリで出したもの。Mac が写す。ここでは見るだけ）
   S.adminPass = d.adminPass || '';
   if (!ready) {
     ready = true;
