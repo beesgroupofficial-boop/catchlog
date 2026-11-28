@@ -228,6 +228,7 @@ select{background-image:linear-gradient(45deg,transparent 50%,#666 50%),linear-g
   <div class="nav">
     <button id="un-0" onclick="App.userTab(0)"><svg class="ic"><use href="#i-pencil"/></svg>記録</button>
     <button id="un-1" onclick="App.userTab(1)"><svg class="ic"><use href="#i-trophy"/></svg>成績</button>
+    <button id="un-2" onclick="App.userTab(2)"><svg class="ic"><use href="#i-notes"/></svg>日報</button>
   </div>
 </div>
 
@@ -392,9 +393,9 @@ function frequentNames() {
   return list;
 }
 function renderUser() {
-  [0, 1].forEach(i => document.getElementById('un-' + i).classList.toggle('on', i === uTab));
+  [0, 1, 2].forEach(i => document.getElementById('un-' + i).classList.toggle('on', i === uTab));
   if (!who || !S.staff.includes(who)) who = defaultWho();
-  document.getElementById('u-body').innerHTML = uTab === 0 ? userRecord() : userStats();
+  document.getElementById('u-body').innerHTML = uTab === 0 ? userRecord() : uTab === 1 ? userStats() : adminReports();  // 日報は管理画面と同じもの（見るだけ）
 }
 function userRecord() {
   const t = todayBiz();
@@ -704,7 +705,7 @@ const App = {
   },
   logout() { sessionStorage.removeItem(SS_ADMIN); show('user'); },
   adminTab(i) { aTab = i; renderAdmin(); document.querySelector('#s-admin .body').scrollTop = 0; },
-  setA(k, v) { if (k === 'rMonth') rMonth = v; if (k === 'aPeriod') aPeriod = v; if (k === 'aStore') aStore = v; if (k === 'aStaff') aStaff = v; renderAdmin(); },
+  setA(k, v) { if (k === 'rMonth') { rMonth = v; return render(); } if (k === 'aPeriod') aPeriod = v; if (k === 'aStore') aStore = v; if (k === 'aStaff') aStaff = v; renderAdmin(); },
   showStaffLogs(i) { aStaff = staffNames()[i] || 'all'; aTab = 1; renderAdmin(); },
 
   editLog(id) {
