@@ -2,819 +2,708 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#00316A">
 <title>CATCH LOG</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root {
-  --bg:#f5f5f0;--surface:#fff;--surface2:#f0efea;
-  --border:rgba(0,0,0,.10);--border2:rgba(0,0,0,.18);
-  --text:#1a1a18;--text2:#6b6b66;--text3:#9b9b96;
-  --green:#1D9E75;--green-light:#E1F5EE;--green-dark:#085041;--green-text:#0F6E56;
-  --red:#A32D2D;--red-light:#FCEBEB;--red-border:#F09595;
-  --gold:#FAC775;--silver:#D3D1C7;--bronze:#F5C4B3;
-  --r:10px;--rl:14px;--font:'Noto Sans JP',sans-serif;
+:root{
+  --key:#00316A;--key-dark:#00234d;--key-50:#E8F1FE;--key-100:#D9E6FF;
+  --bg:#F2F2F2;--surface:#fff;--surface2:#F6F6F6;
+  --line:#D9D9D9;--line2:#666;
+  --text:#1A1A1A;--text2:#333;--muted:#666;
+  --ok:#197A4B;--ok-50:#E6F5EC;--err:#CE0000;--err-50:#FDEEEE;
+  --gold:#C89B2A;--silver:#8C8C8C;--bronze:#A0643C;
+  --r:8px;--rl:12px;--font:'Noto Sans JP',system-ui,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
-html,body{height:100%;background:var(--bg);font-family:var(--font);color:var(--text);font-size:16px;}
+html,body{height:100%;background:var(--bg);font-family:var(--font);color:var(--text2);font-size:16px;line-height:1.6;letter-spacing:.02em;}
 body{overscroll-behavior:none;}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit;}
+button{cursor:pointer;}
+:focus-visible{outline:4px solid #000;box-shadow:0 0 0 7px #FFD43D;outline-offset:0;}
+.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;}
+.ic.sm{width:18px;height:18px;}
+.ic.lg{width:28px;height:28px;}
+.hide{display:none !important;}
+
+/* 画面 */
 .screen{display:none;flex-direction:column;height:100vh;height:100dvh;}
-.screen.active{display:flex;}
+.screen.on{display:flex;}
+.topbar{background:var(--key);color:#fff;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.topbar .ttl{font-size:18px;font-weight:700;letter-spacing:1px;flex:1;display:flex;align-items:center;gap:8px;min-width:0;}
+.topbar .who{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tb-btn{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:999px;padding:6px 12px;font-size:14px;white-space:nowrap;}
+.dot{width:9px;height:9px;border-radius:50%;background:#7BE0A8;flex-shrink:0;}
+.dot.off{background:#FF8A8A;}
+.body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 14px 28px;}
+.wrap{max-width:560px;margin:0 auto;}
+.nav{display:flex;background:var(--surface);border-top:1px solid var(--line);padding:6px 0;padding-bottom:max(8px,env(safe-area-inset-bottom));flex-shrink:0;}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;padding:4px 0;color:var(--muted);font-size:14px;}
+.nav button.on{color:var(--key);font-weight:700;}
+.tabs{display:flex;background:var(--surface);border-bottom:1px solid var(--line);flex-shrink:0;}
+.tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 6px;background:none;border:none;border-bottom:3px solid transparent;color:var(--muted);font-size:15px;}
+.tabs button.on{color:var(--key);border-bottom-color:var(--key);font-weight:700;}
 
-#loading-screen{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;gap:16px;}
-#loading-screen.hidden{display:none;}
-.spinner{width:36px;height:36px;border:3px solid var(--border2);border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite;}
+/* 読み込み */
+#loading{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:999;color:var(--muted);font-size:15px;}
+.spin{width:36px;height:36px;border:3px solid var(--line);border-top-color:var(--key);border-radius:50%;animation:spin .7s linear infinite;}
 @keyframes spin{to{transform:rotate(360deg)}}
-.loading-txt{font-size:14px;color:var(--text2);}
 
-.sync-dot{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;margin-left:6px;animation:pulse 2s ease-in-out infinite;}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
-.sync-dot.offline{background:#F09595;animation:none;}
+/* 名前えらび */
+.brand{text-align:center;padding:28px 0 18px;}
+.brand .mark{width:60px;height:60px;border-radius:16px;background:var(--key);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;}
+.brand .mark .ic{width:32px;height:32px;}
+.brand h1{font-size:24px;font-weight:700;letter-spacing:2px;color:var(--text);}
+.brand p{font-size:15px;color:var(--muted);}
+.h2{font-size:17px;font-weight:700;color:var(--text);margin:20px 0 10px;display:flex;align-items:center;gap:6px;}
+.h2:first-child{margin-top:0;}
+.h2 .sub{font-size:14px;font-weight:400;color:var(--muted);margin-left:auto;}
+.name-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.name-btn{min-height:56px;padding:8px 4px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);font-size:16px;font-weight:700;color:var(--text);word-break:break-all;}
+.name-btn:active{background:var(--key-50);border-color:var(--key);}
+.name-btn.on{background:var(--key);border-color:var(--key);color:#fff;}
+.who-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+.who-grid .name-btn{min-height:48px;font-size:15px;}
+.name-btn.more{color:var(--key);font-weight:700;display:flex;align-items:center;justify-content:center;gap:2px;}
+.link-btn{display:flex;align-items:center;justify-content:center;gap:6px;margin:26px auto 0;background:none;border:none;color:var(--key);font-size:15px;text-decoration:underline;padding:10px;}
 
-.topbar{background:var(--surface);border-bottom:0.5px solid var(--border);padding:14px 16px 12px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;padding-top:max(14px,env(safe-area-inset-top));}
-.topbar-title{font-size:17px;font-weight:700;letter-spacing:1px;display:flex;align-items:center;}
-.topbar-sub{font-size:12px;color:var(--text2);}
-.logout-btn{font-size:12px;color:var(--text2);background:none;border:0.5px solid var(--border2);border-radius:20px;padding:5px 12px;cursor:pointer;}
+/* 今日のカード */
+.today{background:var(--key);color:#fff;border-radius:var(--rl);padding:16px 18px;display:flex;align-items:flex-end;gap:18px;}
+.today .lbl{font-size:14px;opacity:.85;}
+.today .big{font-size:44px;font-weight:700;line-height:1;}
+.today .big small{font-size:18px;margin-left:2px;}
+.today .mid{font-size:22px;font-weight:700;line-height:1.1;}
+.today .mid small{font-size:15px;margin-left:2px;}
+.today .date{margin-left:auto;font-size:14px;opacity:.85;text-align:right;align-self:flex-start;}
 
-.bottom-nav{display:flex;background:var(--surface);border-top:0.5px solid var(--border);padding:6px 0;padding-bottom:max(8px,env(safe-area-inset-bottom));flex-shrink:0;}
-.bnav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;cursor:pointer;padding:4px 0;color:var(--text3);font-size:10px;font-family:var(--font);}
-.bnav-item.active{color:var(--green);}
-.bnav-icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+/* 人数 */
+.num-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;}
+.num-btn{height:54px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);font-size:22px;font-weight:700;color:var(--text);}
+.num-btn.on{background:var(--key);border-color:var(--key);color:#fff;}
+.stepper{display:flex;align-items:center;gap:10px;margin-top:8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:6px;}
+.stepper button{width:48px;height:44px;border:1px solid var(--line);background:var(--surface2);border-radius:var(--r);display:flex;align-items:center;justify-content:center;color:var(--text);}
+.stepper .val{flex:1;text-align:center;font-size:15px;color:var(--muted);}
+.stepper .val b{font-size:24px;color:var(--text);margin:0 2px;}
 
-.scroll-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 20px;}
+/* お店ボタン */
+.store-list{display:flex;flex-direction:column;gap:10px;}
+.store-btn{display:flex;align-items:center;gap:12px;min-height:72px;padding:12px 16px;background:var(--surface);border:2px solid var(--key);border-radius:var(--rl);color:var(--key);text-align:left;transition:transform .08s;}
+.store-btn:active{transform:scale(.98);background:var(--key-50);}
+.store-btn .nm{font-size:20px;font-weight:700;flex:1;line-height:1.3;}
+.store-btn .add{display:flex;align-items:center;gap:2px;background:var(--key);color:#fff;border-radius:999px;padding:6px 12px 6px 10px;font-size:16px;font-weight:700;white-space:nowrap;}
+.store-btn .cnt{font-size:14px;color:var(--muted);font-weight:400;display:block;}
+.store-btn:disabled{opacity:.5;}
+.hint{font-size:14px;color:var(--muted);margin-top:8px;display:flex;gap:6px;align-items:flex-start;}
 
-.login-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px;background:var(--bg);padding-bottom:max(24px,env(safe-area-inset-bottom));}
-.logo-mark{width:60px;height:60px;background:var(--green);border-radius:18px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;}
-.logo-mark svg{width:30px;height:30px;stroke:white;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
-.logo-name{font-size:24px;font-weight:700;text-align:center;letter-spacing:2px;}
-.logo-tag{font-size:13px;color:var(--text2);text-align:center;margin-top:4px;margin-bottom:28px;}
-.login-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--rl);padding:20px;width:100%;max-width:380px;}
-.seg-ctrl{display:flex;background:var(--surface2);border-radius:var(--r);padding:3px;margin-bottom:18px;}
-.seg-btn{flex:1;padding:10px;font-size:14px;text-align:center;background:none;border:none;border-radius:8px;cursor:pointer;color:var(--text2);transition:all .15s;font-family:var(--font);}
-.seg-btn.active{background:var(--surface);color:var(--text);font-weight:500;border:0.5px solid var(--border);}
-.form-lbl{font-size:12px;color:var(--text2);margin-bottom:7px;display:block;font-weight:500;}
-.form-grp{margin-bottom:14px;}
-select,input[type=text],input[type=number],input[type=password]{width:100%;padding:13px 12px;font-size:16px;background:var(--surface2);border:0.5px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--font);-webkit-appearance:none;appearance:none;outline:none;}
-select:focus,input:focus{border-color:var(--green);}
-.btn-main{width:100%;padding:15px;background:var(--green);color:white;border:none;border-radius:var(--r);font-size:16px;font-weight:700;cursor:pointer;font-family:var(--font);transition:opacity .15s;}
-.btn-main:active{opacity:.82;}
+/* リスト */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--rl);overflow:hidden;}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);}
+.row:last-child{border-bottom:none;}
+.row .main{flex:1;min-width:0;}
+.row .t1{font-size:16px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.row .t2{font-size:14px;color:var(--muted);}
+.row .n{font-size:24px;font-weight:700;color:var(--key);white-space:nowrap;}
+.row .n small{font-size:14px;margin-left:1px;}
+.row.tap{cursor:pointer;}
+.row.tap:active{background:var(--key-50);}
+.icon-btn{width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:1px solid var(--line);border-radius:var(--r);color:var(--muted);flex-shrink:0;}
+.icon-btn.del{color:var(--err);border-color:#F1B5B5;}
+.empty{text-align:center;padding:32px 16px;color:var(--muted);font-size:15px;display:flex;flex-direction:column;align-items:center;gap:6px;}
 
-.sec-lbl{font-size:11px;font-weight:700;color:var(--text2);letter-spacing:.8px;text-transform:uppercase;margin-bottom:9px;margin-top:18px;}
-.sec-lbl:first-child{margin-top:0;}
-.store-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:4px;}
-.store-btn{padding:15px 8px;font-size:14px;text-align:center;background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);cursor:pointer;color:var(--text);font-family:var(--font);min-height:52px;display:flex;align-items:center;justify-content:center;transition:all .15s;}
-.store-btn.selected{background:var(--green);border-color:var(--green);color:white;font-weight:700;}
-.store-btn:active{opacity:.75;}
-.count-wrap{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--rl);padding:16px;display:flex;align-items:center;gap:12px;margin-bottom:14px;}
-.cnt-btn{width:54px;height:54px;border:0.5px solid var(--border2);border-radius:var(--r);background:var(--surface2);font-size:26px;cursor:pointer;color:var(--text);display:flex;align-items:center;justify-content:center;flex-shrink:0;user-select:none;}
-.cnt-btn:active{background:var(--border);}
-.cnt-inp{flex:1;font-size:32px;font-weight:700;text-align:center;border:none;background:transparent;color:var(--text);font-family:var(--font);outline:none;}
-.submit-btn{width:100%;padding:17px;background:var(--green);color:white;border:none;border-radius:var(--r);font-size:17px;font-weight:700;cursor:pointer;font-family:var(--font);transition:opacity .15s;}
-.submit-btn:disabled{background:var(--surface2);color:var(--text3);cursor:default;}
-.submit-btn:not(:disabled):active{opacity:.82;}
+/* 成績 */
+.seg{display:flex;background:#E4E4E4;border-radius:var(--r);padding:3px;}
+.seg button{flex:1;padding:10px 4px;background:none;border:none;border-radius:6px;color:var(--text2);font-size:15px;}
+.seg button.on{background:var(--surface);color:var(--key);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.12);}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--rl);padding:12px;}
+.stat .l{font-size:14px;color:var(--muted);}
+.stat .v{font-size:28px;font-weight:700;color:var(--text);line-height:1.15;}
+.stat .v small{font-size:14px;font-weight:400;color:var(--muted);margin-left:2px;}
+.bar{height:8px;background:#E8E8E8;border-radius:4px;overflow:hidden;margin-top:6px;}
+.bar i{display:block;height:100%;background:var(--key);border-radius:4px;}
+.rk{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;background:#ECECEC;color:var(--text2);flex-shrink:0;}
+.rk.r1{background:var(--gold);color:#fff;}.rk.r2{background:var(--silver);color:#fff;}.rk.r3{background:var(--bronze);color:#fff;}
+.me-tag{font-size:14px;font-weight:700;color:var(--key);background:var(--key-50);border-radius:999px;padding:0 8px;margin-left:6px;}
+.row.me{background:var(--key-50);}
 
-.log-item{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);padding:13px 14px;display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;}
-.log-time{font-size:11px;color:var(--text3);margin-top:2px;}
-.log-cnt{font-size:22px;font-weight:700;color:var(--green);}
-.log-unit{font-size:12px;color:var(--green-text);margin-left:2px;}
-.total-bar{background:var(--green-light);border-radius:var(--r);padding:14px 16px;display:flex;justify-content:space-between;align-items:center;margin-top:6px;}
-.total-lbl{font-size:13px;color:var(--green-dark);font-weight:700;}
-.total-val{font-size:24px;font-weight:700;color:var(--green-dark);}
-.empty{text-align:center;padding:48px 16px;color:var(--text3);font-size:14px;}
+/* 管理 */
+.filters{display:flex;gap:8px;flex-wrap:wrap;}
+.filters select{flex:1;min-width:120px;}
+select,input[type=text],input[type=password],input[type=number],input[type=date],input[type=time]{width:100%;height:48px;padding:0 12px;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r);font-size:16px;color:var(--text);-webkit-appearance:none;appearance:none;}
+select{background-image:linear-gradient(45deg,transparent 50%,#666 50%),linear-gradient(135deg,#666 50%,transparent 50%);background-position:calc(100% - 18px) 21px,calc(100% - 13px) 21px;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:48px;padding:0 18px;border-radius:var(--r);border:none;background:var(--key);color:#fff;font-size:16px;font-weight:700;white-space:nowrap;}
+.btn:active{background:var(--key-dark);}
+.btn.sub{background:var(--surface);color:var(--key);border:1px solid var(--key);}
+.btn.danger{background:var(--surface);color:var(--err);border:1px solid var(--err);}
+.btn.wide{width:100%;}
+.btn.sm{height:40px;padding:0 12px;font-size:15px;}
+.lbl{display:block;font-size:15px;font-weight:700;color:var(--text);margin:12px 0 6px;}
+.inline{display:flex;gap:8px;}
+.tag{display:inline-block;font-size:14px;color:var(--muted);}
+.note{background:var(--key-50);border:1px solid var(--key);border-radius:var(--r);padding:10px 12px;font-size:14px;color:var(--text2);display:flex;gap:8px;align-items:flex-start;}
 
-.rank-item{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);padding:13px 14px;display:flex;align-items:center;gap:12px;margin-bottom:7px;}
-.rank-num{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;background:var(--surface2);color:var(--text2);}
-.rn-1{background:var(--gold);color:#412402;}
-.rn-2{background:var(--silver);color:#2C2C2A;}
-.rn-3{background:var(--bronze);color:#4A1B0C;}
-.rank-name{flex:1;font-size:15px;font-weight:500;}
-.rank-val{font-size:22px;font-weight:700;color:var(--green);}
-.rank-me{font-size:10px;color:var(--green-text);background:var(--green-light);padding:2px 7px;border-radius:20px;margin-left:6px;font-weight:700;}
-
-.filter-row{display:flex;gap:8px;margin-bottom:12px;}
-.fsel{flex:1;padding:10px;font-size:13px;background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--font);-webkit-appearance:none;appearance:none;outline:none;}
-
-.atab-row{display:flex;background:var(--surface);border-bottom:0.5px solid var(--border);overflow-x:auto;flex-shrink:0;}
-.atab{padding:12px 16px;font-size:13px;color:var(--text2);background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;font-family:var(--font);}
-.atab.active{color:var(--text);border-bottom-color:var(--green);font-weight:700;}
-
-.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px;}
-.stat-card{background:var(--surface2);border-radius:var(--r);padding:13px;}
-.stat-lbl{font-size:11px;color:var(--text2);margin-bottom:4px;font-weight:500;}
-.stat-val{font-size:28px;font-weight:700;line-height:1;}
-.stat-unit{font-size:13px;color:var(--text2);font-weight:400;margin-left:2px;}
-
-.tbl-wrap{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--rl);overflow:hidden;margin-bottom:14px;}
-table{width:100%;border-collapse:collapse;table-layout:fixed;}
-th{padding:9px 12px;font-size:11px;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:.4px;background:var(--surface2);border-bottom:0.5px solid var(--border);text-align:left;}
-td{padding:11px 12px;font-size:13px;border-bottom:0.5px solid var(--border);}
-tr:last-child td{border-bottom:none;}
-.badge-g{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;background:var(--green-light);color:var(--green-text);font-weight:700;}
-
-.set-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--rl);padding:14px 16px;margin-bottom:12px;}
-.set-sec{font-size:11px;font-weight:700;color:var(--text2);letter-spacing:.6px;text-transform:uppercase;margin-bottom:10px;}
-.set-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
-.set-row span{flex:1;font-size:14px;}
-.btn-add{padding:10px 14px;font-size:13px;background:var(--text);color:var(--surface);border:none;border-radius:var(--r);cursor:pointer;white-space:nowrap;flex-shrink:0;font-family:var(--font);font-weight:700;}
-.btn-add:active{opacity:.75;}
-.btn-del{padding:8px 10px;font-size:12px;color:var(--red);background:none;border:0.5px solid var(--red-border);border-radius:var(--r);cursor:pointer;white-space:nowrap;flex-shrink:0;font-family:var(--font);}
-.btn-del:active{background:var(--red-light);}
-.detail-row{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
-.rank-period-btn{flex:1;padding:10px;font-size:14px;text-align:center;background:none;border:none;border-radius:8px;cursor:pointer;color:var(--text2);font-family:var(--font);transition:all .15s;}
-.rank-period-btn.rp-active{background:var(--surface);color:var(--green);font-weight:700;border:0.5px solid var(--border);}
-.btn-date-edit{flex:1;padding:8px 10px;font-size:12px;color:var(--green-text);background:var(--green-light);border:0.5px solid var(--green);border-radius:var(--r);cursor:pointer;font-family:var(--font);font-weight:500;text-align:center;}
-
-.toast{position:fixed;bottom:calc(70px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#1a1a18;color:white;padding:12px 20px;border-radius:30px;font-size:14px;font-weight:500;z-index:9999;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;max-width:90vw;}
-.toast.show{opacity:1;}
-
-.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;align-items:flex-end;justify-content:center;}
-.modal-bg.open{display:flex;}
-.modal{background:var(--surface);border-radius:var(--rl) var(--rl) 0 0;padding:20px;width:100%;max-width:480px;padding-bottom:max(20px,env(safe-area-inset-bottom));}
-.modal h3{font-size:16px;font-weight:700;margin-bottom:16px;}
-.modal-btns{display:flex;gap:8px;margin-top:16px;}
-.modal-btns button{flex:1;padding:14px;border-radius:var(--r);font-size:15px;font-family:var(--font);font-weight:700;cursor:pointer;border:none;}
-.modal-cancel{background:var(--surface2);color:var(--text2);}
-.modal-confirm{background:var(--red);color:white;}
+/* トースト・ダイアログ */
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#1A1A1A;color:#fff;padding:10px 10px 10px 16px;border-radius:12px;font-size:15px;display:flex;align-items:center;gap:12px;opacity:0;pointer-events:none;transition:all .2s;z-index:900;width:max-content;max-width:92vw;}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;}
+.toast .ic{color:#7BE0A8;}
+.toast button{background:none;border:1px solid rgba(255,255,255,.6);color:#fff;border-radius:999px;padding:4px 12px;font-size:14px;white-space:nowrap;display:flex;align-items:center;gap:4px;}
+.sheet-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:800;align-items:flex-end;justify-content:center;}
+.sheet-bg.open{display:flex;}
+.sheet{background:var(--surface);border-radius:16px 16px 0 0;padding:20px 18px;padding-bottom:max(20px,env(safe-area-inset-bottom));width:100%;max-width:520px;max-height:90dvh;overflow-y:auto;}
+.sheet h3{font-size:20px;font-weight:700;color:var(--text);margin-bottom:6px;}
+.sheet .msg{font-size:16px;color:var(--text2);}
+.sheet .btns{display:flex;gap:8px;margin-top:18px;}
+.sheet .btns .btn{flex:1;}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
 </style>
 </head>
 <body>
+<!-- Tabler Icons 3.50.0 (MIT License) https://tabler.io/icons -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+<symbol id="i-arrow-back-up" viewBox="0 0 24 24"><path d="M9 14l-4 -4l4 -4" /> <path d="M5 10h11a4 4 0 1 1 0 8h-1" /></symbol>
+<symbol id="i-building-store" viewBox="0 0 24 24"><path d="M3 21l18 0" /><path d="M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4" /><path d="M5 21l0 -10.15" /><path d="M19 21l0 -10.15" /><path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4" /></symbol>
+<symbol id="i-chart-bar" viewBox="0 0 24 24"><path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6" /> <path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10" /> <path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14" /> <path d="M4 20h14" /></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5l10 -10" /></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6" /></symbol>
+<symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="M6 15l6 -6l6 6" /></symbol>
+<symbol id="i-circle-check" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /> <path d="M9 12l2 2l4 -4" /></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /> <path d="M12 7v5l3 3" /></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /> <path d="M7 11l5 5l5 -5" /> <path d="M12 4l0 12" /></symbol>
+<symbol id="i-info-circle" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /> <path d="M12 9h.01" /> <path d="M11 12h1v4h1" /></symbol>
+<symbol id="i-list-details" viewBox="0 0 24 24"><path d="M13 5h8" /> <path d="M13 9h5" /> <path d="M13 15h8" /> <path d="M13 19h5" /> <path d="M3 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /> <path d="M3 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6" /> <path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" /> <path d="M8 11v-4a4 4 0 1 1 8 0v4" /></symbol>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2" /> <path d="M9 12h12l-3 -3" /> <path d="M18 15l3 -3" /></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12l14 0" /></symbol>
+<symbol id="i-mood-empty" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /> <path d="M9 10l.01 0" /> <path d="M15 10l.01 0" /> <path d="M9 15l6 0" /></symbol>
+<symbol id="i-mood-smile" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /> <path d="M9 10l.01 0" /> <path d="M15 10l.01 0" /> <path d="M9.5 15a3.5 3.5 0 0 0 5 0" /></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" /> <path d="M13.5 6.5l4 4" /></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5l0 14" /> <path d="M5 12l14 0" /></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065" /> <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7l16 0" /> <path d="M10 11l0 6" /> <path d="M14 11l0 6" /> <path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /> <path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></symbol>
+<symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21l8 0" /> <path d="M12 17l0 4" /> <path d="M7 4l10 0" /> <path d="M17 4v8a5 5 0 0 1 -10 0v-8" /> <path d="M3 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M17 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /> <path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /> <path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /> <path d="M16 3.13a4 4 0 0 1 0 7.75" /> <path d="M21 21v-2a4 4 0 0 0 -3 -3.85" /></symbol>
+</svg>
 
-<div id="loading-screen">
-  <div class="spinner"></div>
-  <div class="loading-txt">Firebaseに接続中...</div>
-</div>
+<div id="loading"><div class="spin"></div><div>読み込み中…</div></div>
 
-<div id="s-login" class="screen">
-  <div class="login-wrap">
-    <div class="logo-mark"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-    <div class="logo-name">CATCH LOG</div>
-    <div class="logo-tag">キャッチ管理システム</div>
-    <div class="login-card">
-      <div class="seg-ctrl">
-        <button class="seg-btn active" onclick="switchLoginTab('user')">スタッフ</button>
-        <button class="seg-btn" onclick="switchLoginTab('admin')">管理者</button>
-      </div>
-      <div id="lf-user">
-        <div class="form-grp"><label class="form-lbl">名前を選択</label><select id="user-sel"></select></div>
-        <button class="btn-main" onclick="loginUser()">ログイン</button>
-      </div>
-      <div id="lf-admin" style="display:none;">
-        <div class="form-grp"><label class="form-lbl">管理者パスワード</label><input type="password" id="adm-pass" placeholder="パスワードを入力"/></div>
-        <button class="btn-main" onclick="loginAdmin()">ログイン</button>
-      </div>
-    </div>
-  </div>
-</div>
-
+<!-- 記録の画面 -->
 <div id="s-user" class="screen">
   <div class="topbar">
-    <div class="topbar-title">CATCH LOG<span class="sync-dot" id="sync-dot"></span></div>
-    <div style="display:flex;align-items:center;gap:8px;">
-      <span class="topbar-sub" id="u-name-disp"></span>
-      <button class="logout-btn" onclick="logout()">ログアウト</button>
-    </div>
+    <div class="ttl"><span class="dot" data-dot></span>CATCH LOG</div>
+    <button class="tb-btn" onclick="App.openAdminLogin()"><svg class="ic sm"><use href="#i-lock"/></svg>管理</button>
   </div>
-  <div id="u-body" style="flex:1;overflow:hidden;display:flex;flex-direction:column;"></div>
-  <div class="bottom-nav">
-    <button class="bnav-item active" id="ubn-0" onclick="switchUserTab(0)">
-      <div class="bnav-icon"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div>入力
-    </button>
-    <button class="bnav-item" id="ubn-1" onclick="switchUserTab(1)">
-      <div class="bnav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>今日の記録
-    </button>
-    <button class="bnav-item" id="ubn-2" onclick="switchUserTab(2)">
-      <div class="bnav-icon"><svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>ランキング
-    </button>
+  <div class="body"><div class="wrap" id="u-body"></div></div>
+  <div class="nav">
+    <button id="un-0" onclick="App.userTab(0)"><svg class="ic"><use href="#i-pencil"/></svg>記録</button>
+    <button id="un-1" onclick="App.userTab(1)"><svg class="ic"><use href="#i-trophy"/></svg>成績</button>
   </div>
 </div>
 
+<!-- 管理 -->
 <div id="s-admin" class="screen">
   <div class="topbar">
-    <div class="topbar-title">管理画面<span class="sync-dot" id="sync-dot-admin"></span></div>
-    <button class="logout-btn" onclick="logout()">ログアウト</button>
+    <div class="ttl"><span class="dot" data-dot></span>管理画面</div>
+    <button class="tb-btn" onclick="App.logout()"><svg class="ic sm"><use href="#i-logout"/></svg>終わる</button>
   </div>
-  <div class="atab-row">
-    <button class="atab active" id="abn-0" onclick="switchAdminTab(0)">集計</button>
-    <button class="atab" id="abn-1" onclick="switchAdminTab(1)">詳細ログ</button>
-    <button class="atab" id="abn-2" onclick="switchAdminTab(2)">ランキング</button>
-    <button class="atab" id="abn-3" onclick="switchAdminTab(3)">設定</button>
+  <div class="tabs">
+    <button id="an-0" onclick="App.adminTab(0)"><svg class="ic sm"><use href="#i-chart-bar"/></svg>集計</button>
+    <button id="an-1" onclick="App.adminTab(1)"><svg class="ic sm"><use href="#i-list-details"/></svg>記録</button>
+    <button id="an-2" onclick="App.adminTab(2)"><svg class="ic sm"><use href="#i-settings"/></svg>設定</button>
   </div>
-  <div id="a-body" class="scroll-body"></div>
+  <div class="body"><div class="wrap" id="a-body"></div></div>
 </div>
 
-<div class="modal-bg" id="modal-bg">
-  <div class="modal">
-    <h3 id="modal-msg">削除しますか？</h3>
-    <div class="modal-btns">
-      <button class="modal-cancel" onclick="closeModal()">キャンセル</button>
-      <button class="modal-confirm" onclick="confirmModal()">削除する</button>
-    </div>
-  </div>
-</div>
-
-<!-- 日付変更モーダル -->
-<div class="modal-bg" id="date-modal-bg">
-  <div class="modal">
-    <h3>日付・時刻を変更</h3>
-    <div style="margin-bottom:10px;">
-      <label class="form-lbl">日付</label>
-      <input type="date" id="edit-date" />
-    </div>
-    <div style="margin-bottom:4px;">
-      <label class="form-lbl">時刻</label>
-      <input type="time" id="edit-time" />
-    </div>
-    <div class="modal-btns">
-      <button class="modal-cancel" onclick="closeDateModal()">キャンセル</button>
-      <button class="modal-confirm" style="background:var(--green);" onclick="confirmDateChange()">変更する</button>
-    </div>
-  </div>
-</div>
-
-<div class="toast" id="toast-el"></div>
+<div class="sheet-bg" id="sheet-bg" onclick="if(event.target===this)App.closeSheet()"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getDatabase, ref, onValue, set, push, remove, update } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+const DEMO = new URLSearchParams(location.search).has('demo');
+const DB_URL = "https://catch-log-baf7a-default-rtdb.asia-southeast1.firebasedatabase.app";
 
-const firebaseConfig = {
-  apiKey: "AIzaSyA0nFCp4AM82yEZcynOKPRMtH4cSoiGeE4",
-  authDomain: "catch-log-baf7a.firebaseapp.com",
-  databaseURL: "https://catch-log-baf7a-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "catch-log-baf7a",
-  storageBucket: "catch-log-baf7a.firebasestorage.app",
-  messagingSenderId: "715979493564",
-  appId: "1:715979493564:web:99e5573141f630b79bc0b9"
-};
+// ───────── データの読み書き（Firebase／確認用の架空データ） ─────────
+let api;
+if (DEMO) {
+  api = makeDemoApi();
+} else {
+  const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js");
+  const { getDatabase, ref, onValue, set, push, remove, update } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js");
+  const fbApp = initializeApp({
+    apiKey: "AIzaSyA0nFCp4AM82yEZcynOKPRMtH4cSoiGeE4",
+    authDomain: "catch-log-baf7a.firebaseapp.com",
+    databaseURL: DB_URL,
+    projectId: "catch-log-baf7a",
+    storageBucket: "catch-log-baf7a.firebasestorage.app",
+    messagingSenderId: "715979493564",
+    appId: "1:715979493564:web:99e5573141f630b79bc0b9"
+  });
+  const db = getDatabase(fbApp);
+  api = {
+    listen: (cb, err) => onValue(ref(db, '/'), s => cb(s.val() || {}), err),
+    online: cb => onValue(ref(db, '.info/connected'), s => cb(!!s.val())),
+    push: (p, v) => push(ref(db, p), v).then(r => r.key),
+    set: (p, v) => set(ref(db, p), v),
+    update: (p, v) => update(ref(db, p), v),
+    remove: p => remove(ref(db, p)),
+  };
+}
 
-const fbApp = initializeApp(firebaseConfig);
-const db = getDatabase(fbApp);
-
-let state = { staff:[], stores:[], logs:{}, adminPass:'admin1234' };
-let me=null, role=null, selStore=null, uTab=0, aTab=0, modalCb=null, initialized=false;
-
-// ── FIREBASE ──
-onValue(ref(db,'/'), snap => {
-  const d = snap.val() || {};
-  state.staff     = d.staff     || ['田中','佐藤','鈴木','山田','伊藤'];
-  state.stores    = d.stores    || ['渋谷店','新宿店','池袋店','銀座店','横浜店'];
-  state.logs      = d.logs      || {};
-  state.adminPass = d.adminPass || 'admin1234';
-
-  if (!initialized) {
-    if (!d.staff)      set(ref(db,'staff'),      state.staff);
-    if (!d.stores)     set(ref(db,'stores'),     state.stores);
-    if (!d.adminPass)  set(ref(db,'adminPass'),  state.adminPass);
-    initialized = true;
-    document.getElementById('loading-screen').classList.add('hidden');
-    showScreen('s-login');
+function makeDemoApi() {
+  const staff = ['久家','ともひろ','おのだい','れいあ','はくしん','とわ','りょうか','ゆな','ちほ','ろい','さくら','きよと'];
+  const stores = ['BERO BERO BAR','BAR MASH','Lounge Bee'];
+  const data = { staff, stores, adminPass: '1234', logs: {} };
+  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const now = Date.now(); let k = 0;
+  for (let d = 45; d >= 0; d--) {
+    const n = Math.floor(rnd() * 9) + 3;
+    for (let i = 0; i < n; i++) {
+      const t = new Date(now - d * 864e5); t.setHours(20 + Math.floor(rnd() * 7), Math.floor(rnd() * 60), 0, 0);
+      if (t.getTime() > now) continue;
+      const who = rnd() < .35 ? '久家' : staff[Math.floor(rnd() * staff.length)];
+      const c = [1,2,2,2,3,3,4,5][Math.floor(rnd() * 8)];
+      data.logs['d' + (k++)] = { staff: who, store: stores[Math.floor(rnd() * 3)], count: c, datetime: t.toISOString() };
+    }
   }
-
-  setSyncOnline(true);
-  populateUserSelect();
-  if (role==='user')  refreshCurrentUserTab();
-  if (role==='admin') refreshCurrentAdminTab();
-}, () => {
-  setSyncOnline(false);
-  if (!initialized) {
-    initialized = true;
-    document.getElementById('loading-screen').classList.add('hidden');
-    showScreen('s-login');
-  }
-});
-
-function setSyncOnline(on) {
-  document.querySelectorAll('.sync-dot').forEach(d => d.classList.toggle('offline', !on));
-}
-
-// ── UTILS ──
-// 営業日: 20:00〜翌4:59 を「今日」とする
-// 現在時刻が0:00〜4:59なら「前日の営業日」扱い
-// 営業時間: 20:00〜翌4:59
-// 「今日の営業日」= 直近の20:00起点の24時間
-function getCurrentBusinessDayStart() {
-  const now = new Date();
-  const h = now.getHours();
-  const base = new Date(now);
-  // 0:00〜19:59 の場合は「前日の20:00」が営業日開始
-  if (h < 20) base.setDate(base.getDate() - 1);
-  base.setHours(20, 0, 0, 0);
-  return base;
-}
-function getBusinessDayStart() { return getCurrentBusinessDayStart(); }
-function getBusinessDayEnd() {
-  const start = getCurrentBusinessDayStart();
-  const end = new Date(start);
-  end.setDate(end.getDate() + 1);
-  end.setHours(20, 0, 0, 0); // 翌20:00まで（次の営業日開始まで）
-  return end;
-}
-const getToday = () => {
-  const s = getCurrentBusinessDayStart();
-  return s.toISOString().slice(0,10);
-};
-function isToday(datetime) {
-  // 「今日の営業日」= 今日の05:00 〜 翌日の04:59
-  const t = new Date(datetime);
-  const now = new Date();
-  const start = new Date(now);
-  // 現在が0:00〜4:59なら「前日の05:00」が起点
-  if (now.getHours() < 5) start.setDate(start.getDate() - 1);
-  start.setHours(5, 0, 0, 0);
-  const end = new Date(start);
-  end.setDate(end.getDate() + 1); // 翌日05:00未満
-  return t >= start && t < end;
-}
-const getMonths = () => [...new Set(Object.values(state.logs).map(l=>l.datetime.slice(0,7)))].sort().reverse();
-const fmtTime = dt => new Date(dt).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
-const fmtDt   = dt => new Date(dt).toLocaleString('ja-JP',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
-
-function filterLogs(mId, sId, stId) {
-  const m  = document.getElementById(mId)?.value;
-  const s  = document.getElementById(sId)?.value;
-  const st = stId ? document.getElementById(stId)?.value : null;
-  return Object.entries(state.logs).map(([id,l])=>({...l,_id:id})).filter(l=>{
-    if (m==='today' && !isToday(l.datetime)) return false;
-    if (m && m!=='today' && m!=='all' && !l.datetime.startsWith(m)) return false;
-    if (s && s!=='all' && l.store!==s) return false;
-    if (st && st!=='all' && l.staff!==st) return false;
-    return true;
+  [['久家', 'Lounge Bee', 2, 95], ['ともひろ', 'BAR MASH', 3, 70], ['久家', 'BERO BERO BAR', 1, 40], ['久家', 'Lounge Bee', 2, 12]].forEach(([s, st, c, m]) => {
+    data.logs['t' + (k++)] = { staff: s, store: st, count: c, datetime: new Date(now - m * 6e4).toISOString() };
   });
+  let cb = () => {};
+  const emit = () => setTimeout(() => cb(JSON.parse(JSON.stringify(data))), 60);
+  const at = p => { const parts = p.split('/'); let o = data; for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]] ||= {}; return [o, parts.at(-1)]; };
+  return {
+    listen: c => { cb = c; emit(); },
+    online: c => c(true),
+    push: async (p, v) => { const key = 'n' + Date.now() + (k++); at(p + '/' + key)[0][key] = v; emit(); return key; },
+    set: async (p, v) => { const [o, l] = at(p); o[l] = v; emit(); },
+    update: async (p, v) => { const [o, l] = at(p); Object.assign(o[l], v); emit(); },
+    remove: async p => { const [o, l] = at(p); delete o[l]; emit(); },
+  };
 }
 
-// ── TOAST / MODAL ──
-function toast(m) {
-  const t=document.getElementById('toast-el');
-  t.textContent=m; t.classList.add('show');
-  setTimeout(()=>t.classList.remove('show'),2200);
-}
-window.closeModal   = () => { document.getElementById('modal-bg').classList.remove('open'); modalCb=null; };
-window.confirmModal = () => { const cb=modalCb; window.closeModal(); if(cb) cb(); };
-function openModal(msg,cb) {
-  document.getElementById('modal-msg').textContent=msg;
-  modalCb=cb;
-  document.getElementById('modal-bg').classList.add('open');
-}
+// ───────── 状態 ─────────
+const S = { staff: [], stores: [], logs: {}, adminPass: '' };
+let ready = false, screen = 'user', who = null;
+let uTab = 0, aTab = 0, count = 1, busy = false;
+let uPeriod = 'today';
+let aPeriod = 'today', aStore = 'all', aStaff = 'all';
+let pendingRender = false;
+const LS_WHO = 'catchlog.who', SS_ADMIN = 'catchlog.admin';
 
-// ── SCREENS ──
-function showScreen(id) {
-  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
+// ───────── 営業日（朝5時で日付が変わる） ─────────
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const bizDay = dt => ymd(new Date(new Date(dt).getTime() - 5 * 36e5));
+const todayBiz = () => bizDay(new Date());
+function weekStartBiz() {
+  const [y, m, d] = todayBiz().split('-').map(Number);
+  const t = new Date(y, m - 1, d); const wd = t.getDay() || 7;
+  t.setDate(t.getDate() - (wd - 1)); return ymd(t);
 }
-
-// ── LOGIN ──
-function populateUserSelect() {
-  const sel=document.getElementById('user-sel'); if(!sel) return;
-  const cur=sel.value;
-  sel.innerHTML='<option value="">-- 名前を選んでください --</option>'+
-    state.staff.map(s=>`<option value="${s}"${s===cur?' selected':''}>${s}</option>`).join('');
+function inPeriod(l, p) {
+  const b = bizDay(l.datetime);
+  if (p === 'all') return true;
+  if (p === 'today') return b === todayBiz();
+  if (p === 'week') return b >= weekStartBiz() && b <= todayBiz();
+  if (p === 'month') return b.slice(0, 7) === todayBiz().slice(0, 7);
+  return b.slice(0, 7) === p; // YYYY-MM
 }
-window.switchLoginTab = t => {
-  document.querySelectorAll('.seg-btn').forEach((b,i)=>b.classList.toggle('active',i===(t==='user'?0:1)));
-  document.getElementById('lf-user').style.display  = t==='user'  ?'block':'none';
-  document.getElementById('lf-admin').style.display = t==='admin' ?'block':'none';
-};
-window.loginUser = () => {
-  const n=document.getElementById('user-sel').value;
-  if(!n){toast('名前を選んでください');return;}
-  me=n; role='user'; selStore=null;
-  document.getElementById('u-name-disp').textContent=n;
-  switchUserTab(0); showScreen('s-user');
-};
-window.loginAdmin = () => {
-  const p=document.getElementById('adm-pass').value;
-  if(p!==state.adminPass){toast('パスワードが違います');return;}
-  role='admin'; switchAdminTab(0); showScreen('s-admin');
-};
-window.logout = () => {
-  me=null; role=null; selStore=null;
-  document.getElementById('adm-pass').value='';
-  document.getElementById('user-sel').value='';
-  showScreen('s-login');
-};
+const months = () => [...new Set(Object.values(S.logs).map(l => bizDay(l.datetime).slice(0, 7)))].sort().reverse();
+const fmtMD = b => { const [, m, d] = b.split('-'); return `${+m}/${+d}`; };
+const WD = ['日','月','火','水','木','金','土'];
+const fmtBizLong = b => { const [y, m, d] = b.split('-').map(Number); return `${m}月${d}日（${WD[new Date(y, m - 1, d).getDay()]}）`; };
+const fmtTime = dt => { const d = new Date(dt); return `${d.getHours()}:${pad(d.getMinutes())}`; };
+const fmtMonth = p => { const [y, m] = p.split('-'); return `${y}年${+m}月`; };
+const periodName = p => ({ today: '今日', week: '今週', month: '今月', all: 'ぜんぶ' }[p] || fmtMonth(p));
 
-// ── USER TABS ──
-function switchUserTab(i) {
-  uTab=i;
-  document.querySelectorAll('.bnav-item').forEach((b,j)=>b.classList.toggle('active',j===i));
-  const body=document.getElementById('u-body');
-  body.innerHTML='';
-  const wrap=document.createElement('div');
-  wrap.className='scroll-body';
-  wrap.style.cssText='flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;';
-  if(i===0){wrap.innerHTML=renderInputTab(); body.appendChild(wrap); bindStoreButtons();}
-  if(i===1){wrap.innerHTML=renderTodayTab(); body.appendChild(wrap);}
-  if(i===2){wrap.innerHTML=renderRankingTab(); body.appendChild(wrap);}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ic = (n, cls = '') => `<svg class="ic ${cls}"><use href="#i-${n}"/></svg>`;
+const logsArr = () => Object.entries(S.logs).map(([id, l]) => ({ ...l, id })).filter(l => l && l.datetime);
+const sum = a => a.reduce((s, l) => s + (+l.count || 0), 0);
+const byTimeDesc = (a, b) => new Date(b.datetime) - new Date(a.datetime);
+
+// ───────── 画面の切り替え ─────────
+function show(id) {
+  screen = id;
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + id));
+  render();
 }
-window.switchUserTab=switchUserTab;
-
-function refreshCurrentUserTab() {
-  if(role!=='user') return;
-  if(uTab===1){ const b=document.getElementById('u-body'); if(b&&b.firstChild) b.firstChild.innerHTML=renderTodayTab(); }
-  if(uTab===2) refreshRanking();
+function render() {
+  if (!ready) return;
+  const ae = document.activeElement;
+  if (ae && (ae.tagName === 'INPUT') && ae.closest('.screen')) { pendingRender = true; return; }
+  pendingRender = false;
+  if (screen === 'user') renderUser();
+  if (screen === 'admin') renderAdmin();
 }
+document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender) render(); }, 50));
 
-// ── INPUT ──
-function renderInputTab() {
+// ───────── 記録の画面（操作するのは久家さん。だれのキャッチかを選んで入れる） ─────────
+const OWNER = '久家';
+function defaultWho() { return S.staff.includes(OWNER) ? OWNER : (S.staff[0] || ''); }
+// よく使う人：久家さんを先頭に、この30日で記録が多い順に7人
+function frequentNames() {
+  const from = Date.now() - 30 * 864e5, c = {};
+  logsArr().forEach(l => { if (new Date(l.datetime).getTime() >= from && S.staff.includes(l.staff)) c[l.staff] = (c[l.staff] || 0) + 1; });
+  const rest = S.staff.filter(n => n !== OWNER).sort((a, b) => (c[b] || 0) - (c[a] || 0) || S.staff.indexOf(a) - S.staff.indexOf(b));
+  const list = (S.staff.includes(OWNER) ? [OWNER] : []).concat(rest).slice(0, 7);
+  if (who && !list.includes(who)) list[list.length - 1] = who;
+  return list;
+}
+function renderUser() {
+  [0, 1].forEach(i => document.getElementById('un-' + i).classList.toggle('on', i === uTab));
+  if (!who || !S.staff.includes(who)) who = defaultWho();
+  document.getElementById('u-body').innerHTML = uTab === 0 ? userRecord() : userStats();
+}
+function userRecord() {
+  const t = todayBiz();
+  const today = logsArr().filter(l => bizDay(l.datetime) === t).sort(byTimeDesc);
+  const per = {}; today.forEach(l => per[l.store] = (per[l.store] || 0) + (+l.count || 0));
+  const nums = [1, 2, 3, 4, 5, 6];
+  const fq = frequentNames();
+  const whoShort = esc(who);
   return `
-    <div class="sec-lbl">店舗を選択</div>
-    <div class="store-grid" id="sg">
-      ${state.stores.map(s=>`<button class="store-btn${selStore===s?' selected':''}" data-store="${s}">${s}</button>`).join('')}
-    </div>
-    <div class="sec-lbl">人数</div>
-    <div class="count-wrap">
-      <button class="cnt-btn" onclick="adj(-1)">−</button>
-      <input type="number" class="cnt-inp" id="cnt" value="1" min="1" max="99" inputmode="numeric"/>
-      <button class="cnt-btn" onclick="adj(1)">＋</button>
-    </div>
-    <button class="submit-btn" id="sbtn" onclick="submitCatch()" ${selStore?'':'disabled'}>
-      ${selStore?selStore+' に記録する':'店舗を選んでください'}
-    </button>`;
-}
-function bindStoreButtons() {
-  document.querySelectorAll('[data-store]').forEach(b=>{
-    b.addEventListener('click',()=>{
-      selStore = selStore===b.dataset.store ? null : b.dataset.store;
-      document.querySelectorAll('[data-store]').forEach(x=>x.classList.toggle('selected',x.dataset.store===selStore));
-      const sbtn=document.getElementById('sbtn');
-      if(sbtn){sbtn.disabled=!selStore; sbtn.textContent=selStore?selStore+' に記録する':'店舗を選んでください';}
-    });
-  });
-}
-window.adj = d => {
-  const i=document.getElementById('cnt');
-  if(i) i.value=Math.max(1,Math.min(99,(parseInt(i.value)||1)+d));
-};
-window.submitCatch = async () => {
-  const c=parseInt(document.getElementById('cnt')?.value)||1;
-  if(!selStore||!me) return;
-  const sbtn=document.getElementById('sbtn');
-  if(sbtn){sbtn.disabled=true; sbtn.textContent='送信中...';}
-  await push(ref(db,'logs'),{staff:me,store:selStore,count:c,datetime:new Date().toISOString()});
-  toast(selStore+' に '+c+'人 登録しました！');
-  selStore=null; switchUserTab(0);
-};
+  <div class="today">
+    <div><div class="lbl">今日の人数</div><div class="big">${sum(today)}<small>人</small></div></div>
+    <div><div class="lbl">組数</div><div class="mid">${today.length}<small>組</small></div></div>
+    <div class="date">${fmtBizLong(t)}<br>の営業</div>
+  </div>
 
-// ── TODAY ──
-function renderTodayTab() {
-  const logs=Object.entries(state.logs).map(([id,l])=>({...l,_id:id}))
-    .filter(l=>isToday(l.datetime) && l.staff===me)
-    .sort((a,b)=>new Date(b.datetime)-new Date(a.datetime));
-  const total=logs.reduce((s,l)=>s+l.count,0);
-  if(!logs.length) return '<div class="empty">今日の記録はまだありません</div>';
-  return logs.map(l=>`
-    <div class="log-item">
-      <div><div style="font-size:15px;font-weight:500;">${l.store}</div><div class="log-time">${fmtTime(l.datetime)}</div></div>
-      <div style="display:flex;align-items:center;gap:8px;">
-        <div><span class="log-cnt">${l.count}</span><span class="log-unit">人</span></div>
-        <button class="btn-del" onclick="delMyLog('${l._id}')">削除</button>
-      </div>
-    </div>`).join('')+
-    `<div class="total-bar"><span class="total-lbl">今日の合計</span><span class="total-val">${total}人</span></div>`;
-}
-window.delMyLog = id => openModal('この記録を削除しますか？', async()=>{
-  await remove(ref(db,'logs/'+id));
-  toast('削除しました');
-  const w=document.getElementById('u-body')?.firstChild;
-  if(w) w.innerHTML=renderTodayTab();
-});
+  <div class="h2">${ic('user')}① だれのキャッチ？</div>
+  <div class="who-grid">
+    ${fq.map(n => `<button class="name-btn${n === who ? ' on' : ''}" onclick="App.setWho(${S.staff.indexOf(n)})">${esc(n)}</button>`).join('')}
+    ${S.staff.length > fq.length ? `<button class="name-btn more" onclick="App.openWho()">ほかの人${ic('chevron-right', 'sm')}</button>` : ''}
+  </div>
 
-// ── RANKING ──
-let rankPeriod='today';
-let rankStore='all';
+  <div class="h2">${ic('users')}② 何人？</div>
+  <div class="num-grid">${nums.map(n => `<button class="num-btn${count === n ? ' on' : ''}" onclick="App.setCount(${n})">${n}</button>`).join('')}</div>
+  <div class="stepper">
+    <button onclick="App.addCount(-1)" aria-label="1人へらす">${ic('minus')}</button>
+    <div class="val"><b>${count}</b>人</div>
+    <button onclick="App.addCount(1)" aria-label="1人ふやす">${ic('plus')}</button>
+  </div>
 
-function getWeekStart() {
-  // 今の営業日起点から今週の月曜20時を求める
-  const now=new Date();
-  const base=new Date(now);
-  if(now.getHours()<5) base.setDate(base.getDate()-1);
-  const day=base.getDay()||7; // Mon=1...Sun=7
-  base.setDate(base.getDate()-(day-1));
-  base.setHours(20,0,0,0);
-  return base;
-}
-function getMonthStart() {
-  const now=new Date();
-  const base=new Date(now);
-  if(now.getHours()<5) base.setDate(base.getDate()-1);
-  base.setDate(1); base.setHours(20,0,0,0);
-  return base;
-}
+  <div class="h2">${ic('building-store')}③ お店を押すと記録</div>
+  <div class="store-list">
+    ${S.stores.map((s, i) => `
+      <button class="store-btn" onclick="App.record(${i})" ${busy ? 'disabled' : ''}>
+        <span class="nm">${esc(s)}<span class="cnt">今日 ${per[s] || 0}人</span></span>
+        <span class="add">${whoShort}・${count}人</span>
+      </button>`).join('')}
+  </div>
+  <div class="hint">${ic('info-circle', 'sm')}<span>まちがえたときは、すぐ出る「取り消す」か、下の記録のごみ箱で消せます。</span></div>
 
-function logsForPeriod(period) {
-  const all=Object.values(state.logs);
-  if(period==='today') return all.filter(l=>isToday(l.datetime));
-  if(period==='week')  { const ws=getWeekStart(); return all.filter(l=>new Date(l.datetime)>=ws); }
-  if(period==='month') { const ms=getMonthStart(); return all.filter(l=>new Date(l.datetime)>=ms); }
-  return all;
+  <div class="h2">${ic('clock')}今日の記録<span class="sub">${today.length}件</span></div>
+  <div class="card">
+    ${today.length ? today.map(l => `
+      <div class="row">
+        <div class="main"><div class="t1">${esc(l.staff)}<span class="tag" style="margin-left:8px">${esc(l.store)}</span></div><div class="t2">${fmtTime(l.datetime)}</div></div>
+        <div class="n">${l.count}<small>人</small></div>
+        <button class="icon-btn del" onclick="App.delMine('${esc(l.id)}')" aria-label="消す">${ic('trash', 'sm')}</button>
+      </div>`).join('') : `<div class="empty">${ic('mood-smile', 'lg')}今日の記録はまだありません</div>`}
+  </div>`;
 }
-
-function renderRankingTab() {
-  const sO='<option value="all">全店舗</option>'+state.stores.map(s=>`<option value="${s}">${s}</option>`).join('');
-  const logs=logsForPeriod(rankPeriod).filter(l=>rankStore==='all'||l.store===rankStore);
+function rankingRows(logs) {
+  const agg = {};
+  logs.forEach(l => { const a = agg[l.staff] ||= { p: 0, g: 0 }; a.p += +l.count || 0; a.g++; });
+  return Object.entries(agg).sort((a, b) => b[1].p - a[1].p || b[1].g - a[1].g);
+}
+function userStats() {
+  const logs = logsArr().filter(l => inPeriod(l, uPeriod));
+  const rows = rankingRows(logs);
+  const total = sum(logs);
+  const per = {}; logs.forEach(l => per[l.store] = (per[l.store] || 0) + (+l.count || 0));
   return `
-    <div style="display:flex;background:var(--surface2);border-radius:var(--r);padding:3px;margin-bottom:12px;">
-      <button class="rank-period-btn${rankPeriod==='today'?' rp-active':''}" onclick="setRankPeriod('today')">今日</button>
-      <button class="rank-period-btn${rankPeriod==='week'?' rp-active':''}" onclick="setRankPeriod('week')">今週</button>
-      <button class="rank-period-btn${rankPeriod==='month'?' rp-active':''}" onclick="setRankPeriod('month')">今月</button>
-    </div>
-    <div class="filter-row" style="margin-bottom:12px;">
-      <select class="fsel" id="rs" onchange="setRankStore(this.value)">${sO}</select>
-    </div>
-    <div id="rank-body">${buildRanking(logs)}</div>`;
-}
-window.setRankPeriod = p => {
-  rankPeriod=p;
-  const w=document.getElementById('u-body')?.firstChild;
-  if(w) w.innerHTML=renderRankingTab();
-};
-window.setRankStore = v => {
-  rankStore=v;
-  const logs=logsForPeriod(rankPeriod).filter(l=>rankStore==='all'||l.store===rankStore);
-  const el=document.getElementById('rank-body');
-  if(el) el.innerHTML=buildRanking(logs);
-};
-function refreshRanking(){
-  const w=document.getElementById('u-body')?.firstChild;
-  if(w && uTab===2) w.innerHTML=renderRankingTab();
-}
-window.refreshRanking=refreshRanking;
+  <div class="seg">${['today', 'week', 'month'].map(p => `<button class="${uPeriod === p ? 'on' : ''}" onclick="App.setUPeriod('${p}')">${periodName(p)}</button>`).join('')}</div>
 
-function buildRanking(logs) {
-  const agg={};
-  logs.forEach(l=>{agg[l.staff]=(agg[l.staff]||0)+l.count;});
-  const sorted=Object.entries(agg).sort((a,b)=>b[1]-a[1]);
-  if(!sorted.length) return '<div class="empty">データがありません</div>';
-  const rc=['rn-1','rn-2','rn-3'];
-  return sorted.map(([name,cnt],i)=>`
-    <div class="rank-item">
-      <div class="rank-num ${rc[i]||''}">${i+1}</div>
-      <div class="rank-name">${name}${name===me?'<span class="rank-me">自分</span>':''}</div>
-      <div><span class="rank-val">${cnt}</span><span style="font-size:12px;color:var(--green-text);margin-left:2px;">人</span></div>
-    </div>`).join('');
+  <div class="stats" style="margin-top:12px">
+    <div class="stat"><div class="l">人数</div><div class="v">${total}<small>人</small></div></div>
+    <div class="stat"><div class="l">組数</div><div class="v">${logs.length}<small>組</small></div></div>
+    <div class="stat"><div class="l">した人</div><div class="v">${rows.length}<small>人</small></div></div>
+  </div>
+  ${total ? `<div class="card" style="margin-top:8px">${S.stores.map(s => `
+    <div class="row"><div class="main"><div class="t1" style="font-size:15px">${esc(s)}</div>
+      <div class="bar"><i style="width:${Math.round((per[s] || 0) / total * 100)}%"></i></div></div>
+      <div class="n" style="font-size:20px">${per[s] || 0}<small>人</small></div></div>`).join('')}</div>` : ''}
+
+  <div class="h2">${ic('trophy')}ランキング</div>
+  <div class="card">${rows.length ? rows.map(([n, a], i) => `
+    <div class="row">
+      <div class="rk ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div>
+      <div class="main"><div class="t1">${esc(n)}</div><div class="t2">${a.g}組</div></div>
+      <div class="n">${a.p}<small>人</small></div>
+    </div>`).join('') : `<div class="empty">${ic('mood-empty', 'lg')}まだ記録がありません</div>`}</div>`;
 }
 
-// ── ADMIN TABS ──
-function switchAdminTab(i) {
-  aTab=i;
-  document.querySelectorAll('.atab').forEach((b,j)=>b.classList.toggle('active',j===i));
-  const body=document.getElementById('a-body');
-  if(i===0) body.innerHTML=renderAdminSummary();
-  if(i===1) body.innerHTML=renderAdminDetail();
-  if(i===2) body.innerHTML=renderAdminRanking();
-  if(i===3) body.innerHTML=renderSettings();
+// ───────── 管理画面 ─────────
+function renderAdmin() {
+  [0, 1, 2].forEach(i => document.getElementById('an-' + i).classList.toggle('on', i === aTab));
+  const el = document.getElementById('a-body');
+  el.innerHTML = [adminSummary, adminLogs, adminSettings][aTab]();
 }
-window.switchAdminTab=switchAdminTab;
-
-function refreshCurrentAdminTab() {
-  if(role!=='admin') return;
-  const body=document.getElementById('a-body'); if(!body) return;
-  if(aTab===0) body.innerHTML=renderAdminSummary();
-  if(aTab===1) refreshDetail();
-  if(aTab===2) refreshAdminRank();
-  if(aTab===3) body.innerHTML=renderSettings();
+function periodOptions(cur, withAll) {
+  const base = ['today', 'week', 'month'];
+  const ms = months().filter(m => m !== todayBiz().slice(0, 7));
+  return base.map(p => `<option value="${p}"${cur === p ? ' selected' : ''}>${periodName(p)}</option>`).join('') +
+    ms.map(m => `<option value="${m}"${cur === m ? ' selected' : ''}>${fmtMonth(m)}</option>`).join('') +
+    (withAll ? `<option value="all"${cur === 'all' ? ' selected' : ''}>ぜんぶ</option>` : '');
 }
+const storeOptions = cur => `<option value="all">全店舗</option>` + S.stores.map(s => `<option${cur === s ? ' selected' : ''}>${esc(s)}</option>`).join('');
+const staffNames = () => [...new Set([...S.staff, ...logsArr().map(l => l.staff)])];
+const staffOptions = cur => `<option value="all">全スタッフ</option>` + staffNames().map(s => `<option${cur === s ? ' selected' : ''}>${esc(s)}</option>`).join('');
 
-// ── ADMIN SUMMARY ──
-function renderAdminSummary() {
-  const months=getMonths();
-  const mO='<option value="today">今日</option>'+months.map(m=>`<option value="${m}">${m}</option>`).join('');
-  const sO='<option value="all">全店舗</option>'+state.stores.map(s=>`<option value="${s}">${s}</option>`).join('');
-  const logs=Object.values(state.logs).filter(l=>isToday(l.datetime));
+function adminSummary() {
+  const logs = logsArr().filter(l => inPeriod(l, aPeriod) && (aStore === 'all' || l.store === aStore));
+  const total = sum(logs);
+  const st = {}; S.stores.forEach(s => st[s] = { p: 0, g: 0 });
+  logs.forEach(l => { const a = st[l.store] ||= { p: 0, g: 0 }; a.p += +l.count || 0; a.g++; });
+  const maxS = Math.max(1, ...Object.values(st).map(a => a.p));
+  const rows = rankingRows(logs);
+  const brk = n => { const o = {}; logs.filter(l => l.staff === n).forEach(l => o[l.store] = (o[l.store] || 0) + (+l.count || 0));
+    return Object.entries(o).sort((a, b) => b[1] - a[1]).map(([s, c]) => `${esc(s)} ${c}`).join('・'); };
   return `
-    <div class="filter-row">
-      <select class="fsel" id="am" onchange="refreshAdminSummary()">${mO}</select>
-      <select class="fsel" id="as2" onchange="refreshAdminSummary()">${sO}</select>
-    </div>
-    <div class="stat-grid" id="ast">${buildStats(logs)}</div>
-    <div class="sec-lbl">店舗別集計</div>
-    <div class="tbl-wrap" id="store-tbl">${buildStoreTbl(logs)}</div>
-    <div class="sec-lbl">スタッフ別集計</div>
-    <div class="tbl-wrap" id="staff-tbl">${buildStaffTblWrapper(logs)}</div>`;
+  <div class="filters">
+    <select onchange="App.setA('aPeriod',this.value)">${periodOptions(aPeriod, true)}</select>
+    <select onchange="App.setA('aStore',this.value)">${storeOptions(aStore)}</select>
+  </div>
+  <div class="stats" style="margin-top:12px">
+    <div class="stat"><div class="l">人数</div><div class="v">${total}<small>人</small></div></div>
+    <div class="stat"><div class="l">組数</div><div class="v">${logs.length}<small>組</small></div></div>
+    <div class="stat"><div class="l">スタッフ</div><div class="v">${rows.length}<small>人</small></div></div>
+  </div>
+
+  <div class="h2">${ic('building-store')}お店ごと</div>
+  <div class="card">${Object.entries(st).sort((a, b) => b[1].p - a[1].p).map(([s, a]) => `
+    <div class="row"><div class="main"><div class="t1" style="font-size:15px">${esc(s)}<span class="tag" style="margin-left:8px">${a.g}組・${total ? Math.round(a.p / total * 100) : 0}%</span></div>
+      <div class="bar"><i style="width:${Math.round(a.p / maxS * 100)}%"></i></div></div>
+      <div class="n" style="font-size:20px">${a.p}<small>人</small></div></div>`).join('')}</div>
+
+  <div class="h2">${ic('trophy')}スタッフごと（多い順）</div>
+  <div class="card">${rows.length ? rows.map(([n, a], i) => `
+    <div class="row tap" onclick="App.showStaffLogs(${staffNames().indexOf(n)})">
+      <div class="rk ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div>
+      <div class="main"><div class="t1">${esc(n)}</div><div class="t2">${a.g}組　${brk(n)}</div></div>
+      <div class="n">${a.p}<small>人</small></div>
+      ${ic('chevron-right', 'sm')}
+    </div>`).join('') : `<div class="empty">${ic('mood-empty', 'lg')}この期間の記録はありません</div>`}</div>`;
 }
-window.refreshAdminSummary=()=>{
-  const logs=filterLogs('am','as2',null);
-  document.getElementById('ast').innerHTML=buildStats(logs);
-  document.getElementById('store-tbl').innerHTML=buildStoreTbl(logs);
-  document.getElementById('staff-tbl').innerHTML=buildStaffTblWrapper(logs);
-};
-function buildStats(logs) {
-  const total=logs.reduce((s,l)=>s+l.count,0);
-  const totalGroups=logs.length;
-  const sc=new Set(logs.map(l=>l.staff)).size;
-  return `
-    <div class="stat-card"><div class="stat-lbl">合計人数</div><div class="stat-val">${total}<span class="stat-unit">人</span></div></div>
-    <div class="stat-card"><div class="stat-lbl">合計組数</div><div class="stat-val">${totalGroups}<span class="stat-unit">組</span></div></div>
-    <div class="stat-card"><div class="stat-lbl">活動スタッフ</div><div class="stat-val">${sc}<span class="stat-unit">名</span></div></div>`;
-}
-function buildStoreTbl(logs) {
-  const total=logs.reduce((s,l)=>s+l.count,0);
-  const aggPeople={}; const aggGroups={};
-  state.stores.forEach(s=>{aggPeople[s]=0; aggGroups[s]=0;});
-  logs.forEach(l=>{
-    aggPeople[l.store]=(aggPeople[l.store]||0)+l.count;
-    aggGroups[l.store]=(aggGroups[l.store]||0)+1;
-  });
-  return `<table><thead><tr><th style="width:35%">店舗</th><th style="width:22%">人数</th><th style="width:18%">組数</th><th style="width:25%">割合</th></tr></thead><tbody>
-    ${Object.entries(aggPeople).sort((a,b)=>b[1]-a[1]).map(([s,c])=>`<tr><td>${s}</td><td><strong>${c}人</strong></td><td>${aggGroups[s]}組</td><td><span class="badge-g">${total?Math.round(c/total*100):0}%</span></td></tr>`).join('')}
-  </tbody></table>`;
-}
-function buildStaffTbl(logs) {
-  // スタッフ別に集計
-  const staffAgg={};
-  logs.forEach(l=>{
-    if(!staffAgg[l.staff]) staffAgg[l.staff]={total:0,groups:0,stores:{}};
-    staffAgg[l.staff].total+=l.count;
-    staffAgg[l.staff].groups+=1;
-    if(!staffAgg[l.staff].stores[l.store]) staffAgg[l.staff].stores[l.store]={people:0,groups:0};
-    staffAgg[l.staff].stores[l.store].people+=l.count;
-    staffAgg[l.staff].stores[l.store].groups+=1;
-  });
-  const rows=Object.entries(staffAgg).sort((a,b)=>b[1].total-a[1].total);
-  if(!rows.length) return '<div class="empty" style="padding:1.5rem;">データがありません</div>';
-  return rows.map(([name,d])=>{
-    const storeRows=Object.entries(d.stores).sort((a,b)=>b[1].people-a[1].people)
-      .map(([store,sd])=>`
-        <tr style="background:var(--surface2);">
-          <td style="padding-left:20px;font-size:12px;color:var(--text2);">└ ${store}</td>
-          <td style="font-size:12px;color:var(--text2);">${sd.people}人</td>
-          <td style="font-size:12px;color:var(--text2);">${sd.groups}組</td>
-        </tr>`).join('');
-    return `
-      <tr style="border-top:1px solid var(--border2);">
-        <td><strong>${name}</strong></td>
-        <td><strong>${d.total}人</strong></td>
-        <td><strong>${d.groups}組</strong></td>
-      </tr>${storeRows}`;
+
+function adminLogs() {
+  const logs = logsArr().filter(l => inPeriod(l, aPeriod) && (aStore === 'all' || l.store === aStore) && (aStaff === 'all' || l.staff === aStaff)).sort(byTimeDesc);
+  const shown = logs.slice(0, 300);
+  let lastDay = '';
+  const list = shown.map(l => {
+    const b = bizDay(l.datetime); let head = '';
+    if (b !== lastDay) { lastDay = b; const dl = logs.filter(x => bizDay(x.datetime) === b);
+      head = `<div class="row" style="background:var(--surface2);padding:8px 14px"><div class="main"><div class="t2" style="font-weight:700;color:var(--text)">${fmtBizLong(b)}の営業</div></div><div class="t2">${sum(dl)}人・${dl.length}組</div></div>`; }
+    return head + `<div class="row tap" onclick="App.editLog('${esc(l.id)}')">
+      <div class="main"><div class="t1">${esc(l.staff)}<span class="tag" style="margin-left:8px">${esc(l.store)}</span></div><div class="t2">${fmtTime(l.datetime)}</div></div>
+      <div class="n">${l.count}<small>人</small></div>${ic('pencil', 'sm')}</div>`;
   }).join('');
-}
-function buildStaffTblWrapper(logs) {
-  if(!Object.keys(logs.reduce((a,l)=>{a[l.staff]=1;return a;},{})).length)
-    return '<div class="empty" style="padding:1.5rem;">データがありません</div>';
-  return `<table><thead><tr><th style="width:45%">スタッフ</th><th style="width:27%">人数</th><th style="width:28%">組数</th></tr></thead><tbody>
-    ${buildStaffTbl(logs)}
-  </tbody></table>`;
+  return `
+  <div class="filters">
+    <select onchange="App.setA('aPeriod',this.value)">${periodOptions(aPeriod, true)}</select>
+    <select onchange="App.setA('aStore',this.value)">${storeOptions(aStore)}</select>
+    <select onchange="App.setA('aStaff',this.value)">${staffOptions(aStaff)}</select>
+  </div>
+  <div class="inline" style="margin:12px 0 10px;align-items:center">
+    <div style="flex:1;font-size:15px">${sum(logs)}人・${logs.length}組</div>
+    <button class="btn sm" onclick="App.editLog(null)">${ic('plus', 'sm')}記録を足す</button>
+  </div>
+  <div class="card">${list || `<div class="empty">${ic('mood-empty', 'lg')}記録はありません</div>`}</div>
+  ${logs.length > shown.length ? `<div class="hint">${ic('info-circle', 'sm')}新しい300件を表示しています。期間をしぼると全部見られます。</div>` : ''}
+  <div class="hint">${ic('info-circle', 'sm')}記録を押すと、人数・お店・日時を直したり消したりできます。</div>`;
 }
 
-// ── ADMIN DETAIL ──
-function renderAdminDetail() {
-  const months=getMonths();
-  const mO='<option value="today">今日</option>'+months.map(m=>`<option value="${m}">${m}</option>`).join('');
-  const sO='<option value="all">全店舗</option>'+state.stores.map(s=>`<option value="${s}">${s}</option>`).join('');
-  const stO='<option value="all">全スタッフ</option>'+state.staff.map(s=>`<option value="${s}">${s}</option>`).join('');
-  const logs=Object.entries(state.logs).map(([id,l])=>({...l,_id:id})).filter(l=>isToday(l.datetime));
+function adminSettings() {
+  const listBlock = (key, title, icon, ph) => `
+  <div class="h2">${ic(icon)}${title}<span class="sub">${S[key].length}</span></div>
+  <div class="card">${S[key].map((n, i) => `
+    <div class="row"><div class="main"><div class="t1" style="font-weight:400">${esc(n)}</div></div>
+      <button class="icon-btn" onclick="App.moveItem('${key}',${i},-1)" aria-label="上へ" ${i === 0 ? 'disabled style="opacity:.3"' : ''}>${ic('chevron-up', 'sm')}</button>
+      <button class="icon-btn del" onclick="App.rmItem('${key}',${i})" aria-label="消す">${ic('trash', 'sm')}</button></div>`).join('')}
+    <div class="row"><input type="text" id="new-${key}" placeholder="${ph}"><button class="btn sm" onclick="App.addItem('${key}')">${ic('plus', 'sm')}足す</button></div>
+  </div>`;
   return `
-    <div class="filter-row">
-      <select class="fsel" id="dm" onchange="refreshDetail()">${mO}</select>
-      <select class="fsel" id="ds" onchange="refreshDetail()">${sO}</select>
-    </div>
-    <div class="filter-row"><select class="fsel" id="dst" onchange="refreshDetail()">${stO}</select></div>
-    <div id="detail-body">${buildDetailList(logs)}</div>`;
+  ${listBlock('staff', 'スタッフ', 'users', '新しい名前')}
+  ${listBlock('stores', 'お店', 'building-store', '新しいお店の名前')}
+  <div class="hint">${ic('info-circle', 'sm')}名前を消しても、その人の今までの記録は残ります。</div>
+
+  <div class="h2">${ic('download')}記録をExcelで見る</div>
+  <div class="card" style="padding:14px">
+    <select id="csv-period">${periodOptions('month', true)}</select>
+    <button class="btn sub wide" style="margin-top:8px" onclick="App.exportCsv()">${ic('download', 'sm')}CSVファイルをダウンロード</button>
+  </div>
+
+  <div class="h2">${ic('lock')}管理者パスワード</div>
+  <div class="card" style="padding:14px">
+    <div class="inline"><input type="password" id="new-pass" placeholder="新しいパスワード（4文字以上）"><button class="btn sm" onclick="App.chgPass()">変える</button></div>
+  </div>`;
 }
-function refreshDetail(){const el=document.getElementById('detail-body');if(el)el.innerHTML=buildDetailList(filterLogs('dm','ds','dst'));}
-window.refreshDetail=refreshDetail;
-function buildDetailList(logs) {
-  const sorted=logs.slice().sort((a,b)=>new Date(b.datetime)-new Date(a.datetime));
-  if(!sorted.length) return '<div class="empty">データがありません</div>';
-  return sorted.map(l=>`
-    <div class="detail-row" style="flex-direction:column;align-items:stretch;gap:8px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;">
-        <div>
-          <div style="font-size:14px;font-weight:500;">${l.staff} → ${l.store}</div>
-          <div style="font-size:11px;color:var(--text3);margin-top:2px;">${fmtDt(l.datetime)}</div>
-        </div>
-        <div><span class="log-cnt">${l.count}</span><span class="log-unit">人</span></div>
+
+// ───────── トースト・シート ─────────
+let toastTimer;
+function toast(msg, undo) {
+  const t = document.getElementById('toast');
+  t.innerHTML = `${ic('circle-check')}<span>${esc(msg)}</span>${undo ? `<button id="undo-btn">${ic('arrow-back-up', 'sm')}取り消す</button>` : ''}`;
+  if (undo) document.getElementById('undo-btn').onclick = () => { t.classList.remove('show'); undo(); };
+  t.classList.add('show'); clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), undo ? 6000 : 2400);
+}
+function sheet(html) { document.getElementById('sheet').innerHTML = html; document.getElementById('sheet-bg').classList.add('open'); }
+function closeSheet() { document.getElementById('sheet-bg').classList.remove('open'); }
+function confirmSheet(title, msg, okLabel, onOk) {
+  sheet(`<h3>${esc(title)}</h3><div class="msg">${msg}</div>
+    <div class="btns"><button class="btn sub" onclick="App.closeSheet()">やめる</button><button class="btn" id="sheet-ok" style="background:var(--err)">${okLabel}</button></div>`);
+  document.getElementById('sheet-ok').onclick = async () => { closeSheet(); await onOk(); };
+}
+
+// ───────── 操作 ─────────
+const App = {
+  closeSheet,
+  setWho(i) { if (S.staff[i] == null) return; who = S.staff[i]; localStorage.setItem(LS_WHO, who); closeSheet(); renderUser(); },
+  openWho() {
+    sheet(`<h3>だれのキャッチ？</h3><div class="name-grid" style="margin-top:12px">${S.staff.map((n, i) => `<button class="name-btn${n === who ? ' on' : ''}" onclick="App.setWho(${i})">${esc(n)}</button>`).join('')}</div>
+      <div class="btns"><button class="btn sub" onclick="App.closeSheet()">やめる</button></div>`);
+  },
+  userTab(i) { uTab = i; renderUser(); document.querySelector('#s-user .body').scrollTop = 0; },
+  setCount(n) { count = n; renderUser(); },
+  addCount(d) { count = Math.max(1, Math.min(99, count + d)); renderUser(); },
+  async record(i) {
+    const store = S.stores[i]; if (!store || !who || busy) return;
+    busy = true; const c = count;
+    try {
+      const key = await api.push('logs', { staff: who, store, count: c, datetime: new Date().toISOString() });
+      count = 1;
+      toast(`${who}・${store} に ${c}人 記録しました`, async () => { await api.remove('logs/' + key); toast('取り消しました'); });
+    } catch (e) { toast('記録できませんでした。電波を確かめてもう一度押してください'); }
+    busy = false; render();
+  },
+  delMine(id) {
+    const l = S.logs[id]; if (!l) return;
+    confirmSheet('この記録を消しますか？', `${esc(l.staff)}・${esc(l.store)}・${l.count}人（${fmtTime(l.datetime)}）`, '消す', async () => {
+      await api.remove('logs/' + id);
+      toast('消しました', async () => { await api.set('logs/' + id, l); toast('もとに戻しました'); });
+    });
+  },
+  setUPeriod(p) { uPeriod = p; renderUser(); },
+
+  openAdminLogin() {
+    sheet(`<h3>管理者ログイン</h3><label class="lbl">パスワード</label>
+      <input type="password" id="adm-pass" autocomplete="current-password" onkeydown="if(event.key==='Enter')App.adminLogin()">
+      <div class="btns"><button class="btn sub" onclick="App.closeSheet()">やめる</button><button class="btn" onclick="App.adminLogin()">ログイン</button></div>`);
+    setTimeout(() => document.getElementById('adm-pass')?.focus(), 100);
+  },
+  adminLogin() {
+    const p = document.getElementById('adm-pass').value;
+    if (p !== S.adminPass) { toast('パスワードがちがいます'); return; }
+    sessionStorage.setItem(SS_ADMIN, '1'); document.getElementById('adm-pass').blur(); closeSheet(); aTab = 0; show('admin');
+  },
+  logout() { sessionStorage.removeItem(SS_ADMIN); show('user'); },
+  adminTab(i) { aTab = i; renderAdmin(); document.querySelector('#s-admin .body').scrollTop = 0; },
+  setA(k, v) { if (k === 'aPeriod') aPeriod = v; if (k === 'aStore') aStore = v; if (k === 'aStaff') aStaff = v; renderAdmin(); },
+  showStaffLogs(i) { aStaff = staffNames()[i] || 'all'; aTab = 1; renderAdmin(); },
+
+  editLog(id) {
+    const l = id ? S.logs[id] : { staff: aStaff !== 'all' ? aStaff : (S.staff[0] || ''), store: aStore !== 'all' ? aStore : (S.stores[0] || ''), count: 1, datetime: new Date().toISOString() };
+    if (!l) return;
+    const d = new Date(l.datetime);
+    const names = staffNames(); const stores = [...new Set([...S.stores, l.store])];
+    sheet(`<h3>${id ? '記録を直す' : '記録を足す'}</h3>
+      <div class="two">
+        <div><label class="lbl">スタッフ</label><select id="e-staff">${names.map(n => `<option${n === l.staff ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+        <div><label class="lbl">お店</label><select id="e-store">${stores.map(n => `<option${n === l.store ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
       </div>
-      <div style="display:flex;gap:8px;">
-        <button class="btn-date-edit" onclick="openDateModal('${l._id}','${l.datetime}')">📅 日付変更</button>
-        <button class="btn-del" onclick="delLog('${l._id}')">削除</button>
+      <label class="lbl">人数</label>
+      <input type="number" id="e-count" min="1" max="99" inputmode="numeric" value="${l.count}">
+      <div class="two">
+        <div><label class="lbl">日付</label><input type="date" id="e-date" value="${ymd(d)}"></div>
+        <div><label class="lbl">時刻</label><input type="time" id="e-time" value="${pad(d.getHours())}:${pad(d.getMinutes())}"></div>
       </div>
-    </div>`).join('');
-}
-window.delLog = id => openModal('この記録を削除しますか？', async()=>{
-  await remove(ref(db,'logs/'+id));
-  toast('削除しました');
-  refreshDetail();
-});
+      <div class="hint">${ic('info-circle', 'sm')}夜中（0時〜朝5時）の記録は、前の日の営業に入ります。</div>
+      <div class="btns">${id ? `<button class="btn danger" id="e-del">${ic('trash', 'sm')}消す</button>` : `<button class="btn sub" onclick="App.closeSheet()">やめる</button>`}<button class="btn" id="e-save">${ic('check', 'sm')}保存</button></div>`);
+    document.getElementById('e-save').onclick = async () => {
+      const c = parseInt(document.getElementById('e-count').value, 10);
+      const date = document.getElementById('e-date').value, time = document.getElementById('e-time').value;
+      if (!(c >= 1 && c <= 99)) { toast('人数は1〜99で入れてください'); return; }
+      if (!date || !time) { toast('日付と時刻を入れてください'); return; }
+      const v = { staff: document.getElementById('e-staff').value, store: document.getElementById('e-store').value, count: c, datetime: new Date(`${date}T${time}:00`).toISOString() };
+      document.activeElement?.blur(); closeSheet();
+      if (id) { await api.update('logs/' + id, v); toast('直しました'); } else { await api.push('logs', v); toast('記録を足しました'); }
+    };
+    if (id) document.getElementById('e-del').onclick = () => {
+      document.activeElement?.blur();
+      confirmSheet('この記録を消しますか？', `${esc(l.staff)}・${esc(l.store)}・${l.count}人`, '消す', async () => {
+        await api.remove('logs/' + id);
+        toast('消しました', async () => { await api.set('logs/' + id, l); toast('もとに戻しました'); });
+      });
+    };
+  },
 
-let editingLogId = null;
-window.openDateModal = (id, datetime) => {
-  editingLogId = id;
-  const d = new Date(datetime);
-  const dateStr = d.toLocaleDateString('sv-SE'); // YYYY-MM-DD
-  const timeStr = d.toTimeString().slice(0,5);   // HH:MM
-  document.getElementById('edit-date').value = dateStr;
-  document.getElementById('edit-time').value = timeStr;
-  document.getElementById('date-modal-bg').classList.add('open');
+  async addItem(key) {
+    const inp = document.getElementById('new-' + key); const v = inp.value.trim(); if (!v) return;
+    if (S[key].includes(v)) { toast('すでにあります'); return; }
+    inp.value = ''; inp.blur();
+    await api.set(key, [...S[key], v]); toast(`${v} を足しました`);
+  },
+  rmItem(key, i) {
+    const n = S[key][i];
+    confirmSheet(`${n} を消しますか？`, key === 'staff' ? '名前の一覧から消えます。今までの記録は残ります。' : 'お店の一覧から消えます。今までの記録は残ります。', '消す', async () => {
+      await api.set(key, S[key].filter((_, j) => j !== i)); toast('消しました');
+    });
+  },
+  async moveItem(key, i, d) {
+    const a = [...S[key]]; const j = i + d; if (j < 0 || j >= a.length) return;
+    [a[i], a[j]] = [a[j], a[i]]; await api.set(key, a);
+  },
+  async chgPass() {
+    const inp = document.getElementById('new-pass'); const v = inp.value;
+    if (!v || v.length < 4) { toast('4文字以上にしてください'); return; }
+    inp.value = ''; inp.blur(); await api.set('adminPass', v); toast('パスワードを変えました');
+  },
+  exportCsv() {
+    const p = document.getElementById('csv-period').value;
+    const rows = logsArr().filter(l => inPeriod(l, p)).sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
+    const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
+    const lines = [['営業日', '日時', 'スタッフ', 'お店', '人数'].map(q).join(',')].concat(rows.map(l => {
+      const d = new Date(l.datetime);
+      return [bizDay(l.datetime), `${ymd(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`, l.staff, l.store, l.count].map(q).join(',');
+    }));
+    const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = `catchlog_${p === 'all' ? 'all' : p === 'today' ? todayBiz() : p === 'week' ? 'week_' + weekStartBiz() : p === 'month' ? todayBiz().slice(0, 7) : p}.csv`; a.click();
+  },
 };
-window.closeDateModal = () => {
-  document.getElementById('date-modal-bg').classList.remove('open');
-  editingLogId = null;
-};
-window.confirmDateChange = async () => {
-  if (!editingLogId) return;
-  const dateVal = document.getElementById('edit-date').value;
-  const timeVal = document.getElementById('edit-time').value;
-  if (!dateVal || !timeVal) { toast('日付と時刻を入力してください'); return; }
-  const newDatetime = new Date(dateVal + 'T' + timeVal + ':00').toISOString();
-  await update(ref(db, 'logs/' + editingLogId), { datetime: newDatetime });
-  window.closeDateModal();
-  toast('日付を変更しました');
-  refreshDetail();
-};
+window.App = App;
 
-// ── ADMIN RANKING ──
-let adminRankPeriod='today';
-let adminRankStore='all';
-function renderAdminRanking() {
-  const sO='<option value="all">全店舗</option>'+state.stores.map(s=>`<option value="${s}">${s}</option>`).join('');
-  const logs=logsForPeriod(adminRankPeriod).filter(l=>adminRankStore==='all'||l.store===adminRankStore);
-  return `
-    <div style="display:flex;background:var(--surface2);border-radius:var(--r);padding:3px;margin-bottom:12px;">
-      <button class="rank-period-btn${adminRankPeriod==='today'?' rp-active':''}" onclick="setAdminRankPeriod('today')">今日</button>
-      <button class="rank-period-btn${adminRankPeriod==='week'?' rp-active':''}" onclick="setAdminRankPeriod('week')">今週</button>
-      <button class="rank-period-btn${adminRankPeriod==='month'?' rp-active':''}" onclick="setAdminRankPeriod('month')">今月</button>
-    </div>
-    <div class="filter-row" style="margin-bottom:12px;">
-      <select class="fsel" id="ars" onchange="setAdminRankStore(this.value)">${sO}</select>
-    </div>
-    <div id="arn-body">${buildRanking(logs)}</div>`;
-}
-window.setAdminRankPeriod = p => {
-  adminRankPeriod=p;
-  const body=document.getElementById('a-body'); if(body) body.innerHTML=renderAdminRanking();
-};
-window.setAdminRankStore = v => {
-  adminRankStore=v;
-  const logs=logsForPeriod(adminRankPeriod).filter(l=>adminRankStore==='all'||l.store===adminRankStore);
-  const el=document.getElementById('arn-body'); if(el) el.innerHTML=buildRanking(logs);
-};
-function refreshAdminRank(){
-  const body=document.getElementById('a-body');
-  if(body && aTab===2) body.innerHTML=renderAdminRanking();
-}
-window.refreshAdminRank=refreshAdminRank;
-
-// ── SETTINGS ──
-function renderSettings() {
-  return `
-    <div class="set-card">
-      <div class="set-sec">スタッフ管理</div>
-      ${state.staff.map(s=>`<div class="set-row"><span>${s}</span><button class="btn-del" onclick="rmStaff('${s.replace(/'/g,"\\'")}')">削除</button></div>`).join('')}
-      <div class="set-row" style="margin-top:10px;"><input type="text" id="ns" placeholder="新しいスタッフ名" style="flex:1;"/><button class="btn-add" onclick="addStaff()">追加</button></div>
-    </div>
-    <div class="set-card">
-      <div class="set-sec">店舗管理</div>
-      ${state.stores.map(s=>`<div class="set-row"><span>${s}</span><button class="btn-del" onclick="rmStore('${s.replace(/'/g,"\\'")}')">削除</button></div>`).join('')}
-      <div class="set-row" style="margin-top:10px;"><input type="text" id="nst" placeholder="新しい店舗名" style="flex:1;"/><button class="btn-add" onclick="addStore()">追加</button></div>
-    </div>
-    <div class="set-card">
-      <div class="set-sec">管理者パスワード変更</div>
-      <div class="set-row"><input type="password" id="np" placeholder="新しいパスワード（4文字以上）" style="flex:1;"/><button class="btn-add" onclick="chgPass()">変更</button></div>
-    </div>
-    <div class="set-card">
-      <div class="set-sec" style="color:var(--red);">データ管理</div>
-      <button class="btn-del" style="width:100%;padding:12px;text-align:center;" onclick="exportData()">JSONエクスポート</button>
-    </div>`;
-}
-window.addStaff = async()=>{
-  const v=document.getElementById('ns')?.value.trim(); if(!v) return;
-  if(state.staff.includes(v)){toast('すでに存在します');return;}
-  await set(ref(db,'staff'),[...state.staff,v]);
-  toast(v+' を追加しました');
-  const body=document.getElementById('a-body'); if(body) body.innerHTML=renderSettings();
-};
-window.rmStaff = n => openModal(n+' を削除しますか？', async()=>{
-  await set(ref(db,'staff'),state.staff.filter(s=>s!==n));
-  toast('削除しました');
-  const body=document.getElementById('a-body'); if(body) body.innerHTML=renderSettings();
+// ───────── つなぐ ─────────
+api.online(on => document.querySelectorAll('[data-dot]').forEach(d => d.classList.toggle('off', !on)));
+api.listen(d => {
+  S.staff = Array.isArray(d.staff) ? d.staff.filter(Boolean) : [];
+  S.stores = Array.isArray(d.stores) ? d.stores.filter(Boolean) : [];
+  S.logs = d.logs || {};
+  S.adminPass = d.adminPass || '';
+  if (!ready) {
+    ready = true;
+    document.getElementById('loading').classList.add('hide');
+    who = localStorage.getItem(LS_WHO);
+    if (!S.staff.includes(who)) who = defaultWho();
+    if (DEMO) { // 確認用：?demo=1&u=1（成績） / &a=0..2（管理のタブ） / &who=名前
+      const q = new URLSearchParams(location.search);
+      if (q.has('u')) uTab = +q.get('u'); if (q.has('who')) who = q.get('who');
+      if (q.has('period')) { uPeriod = q.get('period'); aPeriod = q.get('period'); }
+      if (q.has('a')) { aTab = +q.get('a'); show('admin'); return; }
+    }
+    show(sessionStorage.getItem(SS_ADMIN) ? 'admin' : 'user');
+    return;
+  }
+  render();
+}, () => {
+  document.querySelector('#loading div:last-child').textContent = 'つながりませんでした。電波を確かめて、ページを開きなおしてください。';
 });
-window.addStore = async()=>{
-  const v=document.getElementById('nst')?.value.trim(); if(!v) return;
-  if(state.stores.includes(v)){toast('すでに存在します');return;}
-  await set(ref(db,'stores'),[...state.stores,v]);
-  toast(v+' を追加しました');
-  const body=document.getElementById('a-body'); if(body) body.innerHTML=renderSettings();
-};
-window.rmStore = n => openModal(n+' を削除しますか？', async()=>{
-  await set(ref(db,'stores'),state.stores.filter(s=>s!==n));
-  toast('削除しました');
-  const body=document.getElementById('a-body'); if(body) body.innerHTML=renderSettings();
-});
-window.chgPass = async()=>{
-  const v=document.getElementById('np')?.value;
-  if(!v||v.length<4){toast('4文字以上で設定してください');return;}
-  await set(ref(db,'adminPass'),v);
-  document.getElementById('np').value=''; toast('パスワードを変更しました');
-};
-window.exportData = ()=>{
-  const data={...state,logs:Object.values(state.logs)};
-  const a=document.createElement('a');
-  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
-  a.href=URL.createObjectURL(blob); a.download='catch_log_'+getToday()+'.json'; a.click();
-};
 </script>
 </body>
 </html>
