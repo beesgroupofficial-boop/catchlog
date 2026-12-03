@@ -68,6 +68,8 @@ button{cursor:pointer;}
 .name-btn.on{background:var(--key);border-color:var(--key);color:#fff;}
 .who-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
 .who-grid .name-btn{min-height:48px;font-size:15px;}
+.pair-btn{width:100%;margin-top:8px;min-height:48px;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--surface);border:1px dashed var(--key);border-radius:var(--r);color:var(--key);font-size:15px;font-weight:700;}
+.pair-btn.on{border-style:solid;background:var(--key-50);}
 .name-btn.more{color:var(--key);font-weight:700;display:flex;align-items:center;justify-content:center;gap:2px;}
 .link-btn{display:flex;align-items:center;justify-content:center;gap:6px;margin:26px auto 0;background:none;border:none;color:var(--key);font-size:15px;text-decoration:underline;padding:10px;}
 
@@ -324,6 +326,7 @@ function makeDemoApi() {
 // ───────── 状態 ─────────
 const S = { staff: [], stores: [], logs: {}, reports: {}, adminPass: '' };
 let ready = false, screen = 'user', who = null;
+let pairOn = false, who2 = null;  // ふたりでキャッチ（人数を半分ずつ）12/3
 let uTab = 0, aTab = 0, count = 1, busy = false;
 let uPeriod = 'today', pastDay = null;
 let aPeriod = 'today', aStore = 'all', aStaff = 'all', rMonth = null;
@@ -362,6 +365,11 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const ic = (n, cls = '') => `<svg class="ic ${cls}"><use href="#i-${n}"/></svg>`;
 const logsArr = () => Object.entries(S.logs).map(([id, l]) => ({ ...l, id })).filter(l => l && l.datetime);
 const sum = a => a.reduce((s, l) => s + (+l.count || 0), 0);
+// ふたりでキャッチした記録（pair）は、人数も組も半分ずつ。組は 0.5 組で数える
+const gOf = l => l.pair ? 0.5 : 1;
+const grp = a => a.reduce((s, l) => s + gOf(l), 0);
+const pairTag = l => l.pair && l.with ? `<span class="tag" style="margin-left:6px">${esc(l.with)}と半分</span>` : '';
+const pairOf = l => l.pair ? logsArr().filter(x => x.pair === l.pair) : [l];
 const byTimeDesc = (a, b) => new Date(b.datetime) - new Date(a.datetime);
 
 // ───────── 画面の切り替え ─────────
@@ -403,11 +411,15 @@ function userRecord() {
   const per = {}; today.forEach(l => per[l.store] = (per[l.store] || 0) + (+l.count || 0));
   const nums = [1, 2, 3, 4, 5, 6];
   const fq = frequentNames();
-  const whoShort = esc(who);
+  if (who2 === who) who2 = null;
+  const fq2 = frequentNames().filter(n => n !== who).slice(0, 7);
+  if (who2 && !fq2.includes(who2)) fq2[Math.max(0, fq2.length - 1)] = who2;
+  const half = count / 2;
+  const whoShort = pairOn ? (who2 ? `${esc(who)}・${esc(who2)} 各${half}` : `${esc(who)}・？ 各${half}`) : `${esc(who)}・${count}`;
   return `
   <div class="today">
     <div><div class="tl">今日の人数</div><div class="big">${sum(today)}<small>人</small></div></div>
-    <div><div class="tl">組数</div><div class="mid">${today.length}<small>組</small></div></div>
+    <div><div class="tl">組数</div><div class="mid">${grp(today)}<small>組</small></div></div>
     <div class="date">${fmtBizLong(t)}<br>の営業</div>
   </div>
 
@@ -416,6 +428,14 @@ function userRecord() {
     ${fq.map(n => `<button class="name-btn${n === who ? ' on' : ''}" onclick="App.setWho(${S.staff.indexOf(n)})">${esc(n)}</button>`).join('')}
     ${S.staff.length > fq.length ? `<button class="name-btn more" onclick="App.openWho()">ほかの人${ic('chevron-right', 'sm')}</button>` : ''}
   </div>
+  <button class="pair-btn${pairOn ? ' on' : ''}" onclick="App.togglePair()">${ic(pairOn ? 'check' : 'users', 'sm')}${pairOn ? 'ふたりでキャッチ（人数を半分ずつ）' : 'ふたりでキャッチした（半分ずつにする）'}</button>
+  ${pairOn ? `
+  <div class="h2">${ic('users')}いっしょにした人</div>
+  <div class="who-grid">
+    ${fq2.map(n => `<button class="name-btn${n === who2 ? ' on' : ''}" onclick="App.setWho2(${S.staff.indexOf(n)})">${esc(n)}</button>`).join('')}
+    ${S.staff.length - 1 > fq2.length ? `<button class="name-btn more" onclick="App.openWho2()">ほかの人${ic('chevron-right', 'sm')}</button>` : ''}
+  </div>
+  <div class="hint">${ic('info-circle', 'sm')}<span>人数は2人で半分ずつになります（3人なら 1.5人ずつ。組も半分ずつ）。</span></div>` : ''}
 
   <div class="h2">${ic('users')}② 何人？</div>
   <div class="num-grid">${nums.map(n => `<button class="num-btn${count === n ? ' on' : ''}" onclick="App.setCount(${n})">${n}</button>`).join('')}</div>
@@ -430,7 +450,7 @@ function userRecord() {
     ${S.stores.map((s, i) => `
       <button class="store-btn" onclick="App.record(${i})" ${busy ? 'disabled' : ''}>
         <span class="nm">${esc(s)}<span class="cnt">今日 ${per[s] || 0}人</span></span>
-        <span class="add">${whoShort}・${count}人</span>
+        <span class="add">${whoShort}人</span>
       </button>`).join('')}
   </div>
   <div class="hint">${ic('info-circle', 'sm')}<span>まちがえたときは、すぐ出る「取り消す」か、下の記録のごみ箱で消せます。</span></div>
@@ -439,7 +459,7 @@ function userRecord() {
   <div class="card">
     ${today.length ? today.map(l => `
       <div class="row">
-        <div class="main"><div class="t1">${esc(l.staff)}<span class="tag" style="margin-left:8px">${esc(l.store)}</span></div><div class="t2">${fmtTime(l.datetime)}</div></div>
+        <div class="main"><div class="t1">${esc(l.staff)}<span class="tag" style="margin-left:8px">${esc(l.store)}</span>${pairTag(l)}</div><div class="t2">${fmtTime(l.datetime)}</div></div>
         <div class="n">${l.count}<small>人</small></div>
         <button class="icon-btn del" onclick="App.delMine('${esc(l.id)}')" aria-label="消す">${ic('trash', 'sm')}</button>
       </div>`).join('') : `<div class="empty">${ic('mood-smile', 'lg')}今日の記録はまだありません</div>`}
@@ -447,7 +467,7 @@ function userRecord() {
 }
 function rankingRows(logs) {
   const agg = {};
-  logs.forEach(l => { const a = agg[l.staff] ||= { p: 0, g: 0 }; a.p += +l.count || 0; a.g++; });
+  logs.forEach(l => { const a = agg[l.staff] ||= { p: 0, g: 0 }; a.p += +l.count || 0; a.g += gOf(l); });
   return Object.entries(agg).sort((a, b) => b[1].p - a[1].p || b[1].g - a[1].g);
 }
 function userStats() {
@@ -475,7 +495,7 @@ function userStats() {
 
   <div class="stats" style="margin-top:12px">
     <div class="stat"><div class="l">人数</div><div class="v">${total}<small>人</small></div></div>
-    <div class="stat"><div class="l">組数</div><div class="v">${logs.length}<small>組</small></div></div>
+    <div class="stat"><div class="l">組数</div><div class="v">${grp(logs)}<small>組</small></div></div>
     <div class="stat"><div class="l">した人</div><div class="v">${rows.length}<small>人</small></div></div>
   </div>
   ${total ? `<div class="card" style="margin-top:8px">${S.stores.map(s => `
@@ -494,7 +514,7 @@ function userStats() {
   <div class="h2">${ic('clock')}この日の記録<span class="sub">${logs.length}件</span></div>
   <div class="card">${logs.slice().sort((a, b) => new Date(a.datetime) - new Date(b.datetime)).map(l => `
     <div class="row">
-      <div class="main"><div class="t1">${esc(l.staff)}<span class="tag" style="margin-left:8px">${esc(l.store)}</span></div><div class="t2">${fmtTime(l.datetime)}</div></div>
+      <div class="main"><div class="t1">${esc(l.staff)}<span class="tag" style="margin-left:8px">${esc(l.store)}</span>${pairTag(l)}</div><div class="t2">${fmtTime(l.datetime)}</div></div>
       <div class="n">${l.count}<small>人</small></div>
     </div>`).join('')}</div>` : ''}`;
 }
@@ -520,7 +540,7 @@ function adminSummary() {
   const logs = logsArr().filter(l => inPeriod(l, aPeriod) && (aStore === 'all' || l.store === aStore));
   const total = sum(logs);
   const st = {}; S.stores.forEach(s => st[s] = { p: 0, g: 0 });
-  logs.forEach(l => { const a = st[l.store] ||= { p: 0, g: 0 }; a.p += +l.count || 0; a.g++; });
+  logs.forEach(l => { const a = st[l.store] ||= { p: 0, g: 0 }; a.p += +l.count || 0; a.g += gOf(l); });
   const maxS = Math.max(1, ...Object.values(st).map(a => a.p));
   const rows = rankingRows(logs);
   const brk = n => { const o = {}; logs.filter(l => l.staff === n).forEach(l => o[l.store] = (o[l.store] || 0) + (+l.count || 0));
@@ -532,7 +552,7 @@ function adminSummary() {
   </div>
   <div class="stats" style="margin-top:12px">
     <div class="stat"><div class="l">人数</div><div class="v">${total}<small>人</small></div></div>
-    <div class="stat"><div class="l">組数</div><div class="v">${logs.length}<small>組</small></div></div>
+    <div class="stat"><div class="l">組数</div><div class="v">${grp(logs)}<small>組</small></div></div>
     <div class="stat"><div class="l">スタッフ</div><div class="v">${rows.length}<small>人</small></div></div>
   </div>
 
@@ -566,14 +586,14 @@ function adminReports() {
   const avg = R_SLOTS.map(([k, l]) => { const v = sub.map(r => +(r.slots || {})[k] || 0).filter(Boolean); return [l, v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0, v.length]; });
   const cell = (r, k) => { const n = +(r.slots || {})[k] || 0, w = (r.weather || {})[k];
     return `<td class="rc lv${n}"><b>${n ? R_LV[n].replace('すごく多い', 'すごく<br>多い') : '—'}</b>${w ? `<small>${esc(w.w)}<br>${w.t}℃${w.rain ? ` 雨${w.rain}` : ''}</small>` : ''}</td>`; };
-  const card = r => { const dl = dayLogs(r.date), mine = dl.filter(l => l.staff === r.staff), g = mine.length;
+  const card = r => { const dl = dayLogs(r.date), mine = dl.filter(l => l.staff === r.staff), g = grp(mine);
     const rate = r.calls ? Math.round(g / r.calls * 100) : null;
     const meta = [r.event ? `<span><b>イベント</b>${esc(r.event)}${r.eventNote ? `（${esc(r.eventNote)}）` : ''}</span>` : '',
-      (r.types || []).length ? `<span><b>多かった人</b>${r.types.map(esc).join('・')}</span>` : '',
+      (r.types || []).length ? `<span><b>多かった人</b>${r.types.map(esc).join('、')}</span>` : '',
       r.rivals ? `<span><b>まわりのキャッチ</b>${['', '少ない', 'ふつう', '多い'][r.rivals]}</span>` : '',
       typeof r.patrol === 'boolean' ? `<span><b>見回り</b>${r.patrol ? 'あった' : 'なかった'}</span>` : ''].join('');
     return `<div class="card rcard"><div class="rhead"><div class="t1">${fmtBizLong(r.date)} <span class="rbadge ${r.submitted ? 'ok' : ''}">${r.submitted ? '提出' : '入力中'}</span></div>
-      <div class="t2">全体 ${sum(dl)}人・${dl.length}組／${esc(r.staff)} ${sum(mine)}人・${g}組${rate != null ? `・声かけ ${r.calls}組 → ${rate}%` : ''}</div></div>
+      <div class="t2">全体 ${sum(dl)}人・${grp(dl)}組／${esc(r.staff)} ${sum(mine)}人・${g}組${rate != null ? `・声かけ ${r.calls}組 → ${rate}%` : ''}</div></div>
       <div class="rscroll"><table class="rt"><tr>${R_SLOTS.map(([, l]) => `<th>${l}</th>`).join('')}</tr><tr>${R_SLOTS.map(([k]) => cell(r, k)).join('')}</tr></table></div>
       ${meta ? `<div class="rmeta">${meta}</div>` : ''}${r.note ? `<div class="rnote">${esc(r.note)}</div>` : ''}</div>`; };
   const ppl = list.map(r => sum(dayLogs(r.date)));
@@ -597,9 +617,9 @@ function adminLogs() {
   const list = shown.map(l => {
     const b = bizDay(l.datetime); let head = '';
     if (b !== lastDay) { lastDay = b; const dl = logs.filter(x => bizDay(x.datetime) === b);
-      head = `<div class="row" style="background:var(--surface2);padding:8px 14px"><div class="main"><div class="t2" style="font-weight:700;color:var(--text)">${fmtBizLong(b)}の営業</div></div><div class="t2">${sum(dl)}人・${dl.length}組</div></div>`; }
+      head = `<div class="row" style="background:var(--surface2);padding:8px 14px"><div class="main"><div class="t2" style="font-weight:700;color:var(--text)">${fmtBizLong(b)}の営業</div></div><div class="t2">${sum(dl)}人・${grp(dl)}組</div></div>`; }
     return head + `<div class="row tap" onclick="App.editLog('${esc(l.id)}')">
-      <div class="main"><div class="t1">${esc(l.staff)}<span class="tag" style="margin-left:8px">${esc(l.store)}</span></div><div class="t2">${fmtTime(l.datetime)}</div></div>
+      <div class="main"><div class="t1">${esc(l.staff)}<span class="tag" style="margin-left:8px">${esc(l.store)}</span>${pairTag(l)}</div><div class="t2">${fmtTime(l.datetime)}</div></div>
       <div class="n">${l.count}<small>人</small></div>${ic('pencil', 'sm')}</div>`;
   }).join('');
   return `
@@ -668,24 +688,41 @@ const App = {
     sheet(`<h3>だれのキャッチ？</h3><div class="name-grid" style="margin-top:12px">${S.staff.map((n, i) => `<button class="name-btn${n === who ? ' on' : ''}" onclick="App.setWho(${i})">${esc(n)}</button>`).join('')}</div>
       <div class="btns"><button class="btn sub" onclick="App.closeSheet()">やめる</button></div>`);
   },
+  togglePair() { pairOn = !pairOn; if (!pairOn) who2 = null; renderUser(); },
+  setWho2(i) { const n = S.staff[i]; if (n == null || n === who) return; who2 = n; closeSheet(); renderUser(); },
+  openWho2() {
+    sheet(`<h3>いっしょにした人</h3><div class="name-grid" style="margin-top:12px">${S.staff.map((n, i) => n === who ? '' : `<button class="name-btn${n === who2 ? ' on' : ''}" onclick="App.setWho2(${i})">${esc(n)}</button>`).join('')}</div>
+      <div class="btns"><button class="btn sub" onclick="App.closeSheet()">やめる</button></div>`);
+  },
   userTab(i) { uTab = i; renderUser(); document.querySelector('#s-user .body').scrollTop = 0; },
   setCount(n) { count = n; renderUser(); },
   addCount(d) { count = Math.max(1, Math.min(99, count + d)); renderUser(); },
   async record(i) {
     const store = S.stores[i]; if (!store || !who || busy) return;
+    if (pairOn && (!who2 || who2 === who)) { toast('いっしょにした人を選んでください'); return; }
     busy = true; const c = count;
     try {
-      const key = await api.push('logs', { staff: who, store, count: c, datetime: new Date().toISOString() });
-      count = 1;
-      toast(`${who}・${store} に ${c}人 記録しました`, async () => { await api.remove('logs/' + key); toast('取り消しました'); });
+      if (pairOn) {
+        const a = who, b = who2, h = c / 2, dt = new Date().toISOString();
+        const pid = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const k1 = await api.push('logs', { staff: a, store, count: h, datetime: dt, pair: pid, with: b });
+        const k2 = await api.push('logs', { staff: b, store, count: h, datetime: dt, pair: pid, with: a });
+        count = 1; pairOn = false; who2 = null;
+        toast(`${a}・${b} で ${store} に ${c}人（${h}人ずつ）記録しました`, async () => { await api.remove('logs/' + k1); await api.remove('logs/' + k2); toast('取り消しました'); });
+      } else {
+        const key = await api.push('logs', { staff: who, store, count: c, datetime: new Date().toISOString() });
+        count = 1;
+        toast(`${who}・${store} に ${c}人 記録しました`, async () => { await api.remove('logs/' + key); toast('取り消しました'); });
+      }
     } catch (e) { toast('記録できませんでした。電波を確かめてもう一度押してください'); }
     busy = false; render();
   },
   delMine(id) {
     const l = S.logs[id]; if (!l) return;
-    confirmSheet('この記録を消しますか？', `${esc(l.staff)}・${esc(l.store)}・${l.count}人（${fmtTime(l.datetime)}）`, '消す', async () => {
-      await api.remove('logs/' + id);
-      toast('消しました', async () => { await api.set('logs/' + id, l); toast('もとに戻しました'); });
+    const all = pairOf({ ...l, id });
+    confirmSheet('この記録を消しますか？', all.length > 1 ? `${all.map(x => esc(x.staff)).join('・')}（ふたりで）・${esc(l.store)}・${sum(all)}人（${fmtTime(l.datetime)}）<br>ふたり分とも消えます` : `${esc(l.staff)}・${esc(l.store)}・${l.count}人（${fmtTime(l.datetime)}）`, '消す', async () => {
+      for (const x of all) await api.remove('logs/' + x.id);
+      toast('消しました', async () => { for (const x of all) { const { id: xid, ...v } = x; await api.set('logs/' + xid, v); } toast('もとに戻しました'); });
     });
   },
   setUPeriod(p) { uPeriod = p; renderUser(); },
@@ -719,7 +756,8 @@ const App = {
         <div><label class="lbl">お店</label><select id="e-store">${stores.map(n => `<option${n === l.store ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
       </div>
       <label class="lbl">人数</label>
-      <input type="number" id="e-count" min="1" max="99" inputmode="numeric" value="${l.count}">
+      <input type="number" id="e-count" min="${l.pair ? 0.5 : 1}" max="99" step="${l.pair ? 0.5 : 1}" inputmode="decimal" value="${l.count}">
+      ${l.pair ? `<div class="hint">${ic('info-circle', 'sm')}<span>${esc(l.with || '')}とふたりでキャッチした記録です（半分ずつ）。ここで直すのはこの人の分だけです。</span></div>` : ''}
       <div class="two">
         <div><label class="lbl">日付</label><input type="date" id="e-date" value="${ymd(d)}"></div>
         <div><label class="lbl">時刻</label><input type="time" id="e-time" value="${pad(d.getHours())}:${pad(d.getMinutes())}"></div>
@@ -727,19 +765,24 @@ const App = {
       <div class="hint">${ic('info-circle', 'sm')}夜中（0時〜朝5時）の記録は、前の日の営業に入ります。</div>
       <div class="btns">${id ? `<button class="btn danger" id="e-del">${ic('trash', 'sm')}消す</button>` : `<button class="btn sub" onclick="App.closeSheet()">やめる</button>`}<button class="btn" id="e-save">${ic('check', 'sm')}保存</button></div>`);
     document.getElementById('e-save').onclick = async () => {
-      const c = parseInt(document.getElementById('e-count').value, 10);
+      const c = l.pair ? parseFloat(document.getElementById('e-count').value) : parseInt(document.getElementById('e-count').value, 10);
       const date = document.getElementById('e-date').value, time = document.getElementById('e-time').value;
-      if (!(c >= 1 && c <= 99)) { toast('人数は1〜99で入れてください'); return; }
+      if (l.pair ? !(c >= 0.5 && c <= 99 && Number.isInteger(c * 2)) : !(c >= 1 && c <= 99)) { toast(l.pair ? '人数は0.5〜99（0.5きざみ）で入れてください' : '人数は1〜99で入れてください'); return; }
       if (!date || !time) { toast('日付と時刻を入れてください'); return; }
       const v = { staff: document.getElementById('e-staff').value, store: document.getElementById('e-store').value, count: c, datetime: new Date(`${date}T${time}:00`).toISOString() };
       document.activeElement?.blur(); closeSheet();
-      if (id) { await api.update('logs/' + id, v); toast('直しました'); } else { await api.push('logs', v); toast('記録を足しました'); }
+      if (id) {
+        await api.update('logs/' + id, v);
+        if (l.pair && v.staff !== l.staff) for (const x of pairOf({ ...l, id })) if (x.id !== id) await api.update('logs/' + x.id, { with: v.staff });
+        toast('直しました');
+      } else { await api.push('logs', v); toast('記録を足しました'); }
     };
     if (id) document.getElementById('e-del').onclick = () => {
       document.activeElement?.blur();
-      confirmSheet('この記録を消しますか？', `${esc(l.staff)}・${esc(l.store)}・${l.count}人`, '消す', async () => {
-        await api.remove('logs/' + id);
-        toast('消しました', async () => { await api.set('logs/' + id, l); toast('もとに戻しました'); });
+      const all = pairOf({ ...l, id });
+      confirmSheet('この記録を消しますか？', all.length > 1 ? `${all.map(x => esc(x.staff)).join('・')}（ふたりで）・${esc(l.store)}・${sum(all)}人<br>ふたり分とも消えます` : `${esc(l.staff)}・${esc(l.store)}・${l.count}人`, '消す', async () => {
+        for (const x of all) await api.remove('logs/' + x.id);
+        toast('消しました', async () => { for (const x of all) { const { id: xid, ...v } = x; await api.set('logs/' + xid, v); } toast('もとに戻しました'); });
       });
     };
   },
@@ -769,9 +812,9 @@ const App = {
     const p = document.getElementById('csv-period').value;
     const rows = logsArr().filter(l => inPeriod(l, p)).sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
     const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
-    const lines = [['営業日', '日時', 'スタッフ', 'お店', '人数'].map(q).join(',')].concat(rows.map(l => {
+    const lines = [['営業日', '日時', 'スタッフ', 'お店', '人数', 'いっしょにした人'].map(q).join(',')].concat(rows.map(l => {
       const d = new Date(l.datetime);
-      return [bizDay(l.datetime), `${ymd(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`, l.staff, l.store, l.count].map(q).join(',');
+      return [bizDay(l.datetime), `${ymd(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`, l.staff, l.store, l.count, l.with || ''].map(q).join(',');
     }));
     const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
